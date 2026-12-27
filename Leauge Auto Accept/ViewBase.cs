@@ -16,6 +16,12 @@ namespace Leauge_Auto_Accept
                 HorizontalScrollBarVisibility = ScrollBarVisibility.Disabled,
                 Content = Root
             };
+            // Balance the scrollbar on the left so pages with and without one line up.
+            scroll.ScrollChanged += (s, e) =>
+            {
+                double bar = scroll.ComputedVerticalScrollBarVisibility == Visibility.Visible ? scroll.ActualWidth - scroll.ViewportWidth : 0;
+                Root.Margin = new Thickness(32 + bar, 26, 32, 26);
+            };
             Content = scroll;
             Background = Ui.Brush("BgDeep");
         }

@@ -136,7 +136,11 @@ namespace Leauge_Auto_Accept
                 views[key] = view;
             }
 
-            screenHost.Content = view;
+            if (screenHost.Content != view)
+            {
+                screenHost.Content = view;
+                Motion.SlideIn(view, 0, 14);
+            }
             if (view is InfoView info && lastUpdateMessage != null)
             {
                 info.SetUpdateMessage(lastUpdateMessage, lastUpdateAvailable);
@@ -148,7 +152,12 @@ namespace Leauge_Auto_Accept
 
             foreach (var pair in navButtons)
             {
+                bool opened = pair.Key == key && !"active".Equals(pair.Value.Tag);
                 pair.Value.Tag = pair.Key == key ? "active" : (object)pair.Key;
+                if (opened && pair.Value.Template?.FindName("accent", pair.Value) is UIElement accent)
+                {
+                    Motion.Zoom(accent, 0, 1, 250, vertical: false);
+                }
             }
         }
 
@@ -299,7 +308,12 @@ namespace Leauge_Auto_Accept
         private void SetStatus(bool connected, string text)
         {
             statusText.Text = text;
-            statusDot.Fill = (Brush)FindResource(connected ? "Success" : "Danger");
+            var fill = (Brush)FindResource(connected ? "Success" : "Danger");
+            if (statusDot.Fill != fill)
+            {
+                statusDot.Fill = fill;
+                Motion.Zoom(statusDot, 2.2, 1, 500);
+            }
         }
     }
 }

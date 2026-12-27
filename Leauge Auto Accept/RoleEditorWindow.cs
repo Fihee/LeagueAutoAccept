@@ -7,7 +7,6 @@ using System.Windows.Automation;
 using System.Windows.Controls;
 using System.Windows.Input;
 using System.Windows.Media;
-using System.Windows.Media.Animation;
 
 namespace Leauge_Auto_Accept
 {
@@ -114,6 +113,9 @@ namespace Leauge_Auto_Accept
             {
                 skinRequest++;
                 splashRequest++;
+                splash.Source = null;
+                skinTiles.Children.Clear();
+                Task.Run(App.ReleaseMemory);
             };
 
             BuildChampion();
@@ -227,7 +229,7 @@ namespace Leauge_Auto_Accept
             details.Children.Add(change);
             details.Children.Add(Field(Strings.Get("rune_page").Trim(), RuneButton()));
 
-            SlideIn(details, -20, 0);
+            Motion.SlideIn(details, -20, 0);
             LoadSkins();
         }
 
@@ -355,7 +357,7 @@ namespace Leauge_Auto_Accept
             }
             ShowSkin();
             skinTiles.Children.OfType<Button>().FirstOrDefault(t => (string)t.CommandParameter == Skin[1])?.BringIntoView();
-            SlideIn(skinTiles, 0, 16);
+            Motion.SlideIn(skinTiles, 0, 16);
 
             // Loaded outside the icon cache so the artwork is released together with this window.
             await Task.Run(() => Parallel.ForEach(loaded, new ParallelOptions { MaxDegreeOfParallelism = 6 }, skin =>
@@ -441,38 +443,8 @@ namespace Leauge_Auto_Accept
             }
 
             splash.Source = art;
-            if (SystemParameters.ClientAreaAnimation)
-            {
-                var zoom = new ScaleTransform();
-                splash.RenderTransformOrigin = new Point(0.5, 0.5);
-                splash.RenderTransform = zoom;
-                splash.BeginAnimation(OpacityProperty, Ease(0.2, 1, 350));
-                zoom.BeginAnimation(ScaleTransform.ScaleXProperty, Ease(1.05, 1, 600));
-                zoom.BeginAnimation(ScaleTransform.ScaleYProperty, Ease(1.05, 1, 600));
-            }
-        }
-
-        // ------------------------------------------------------------------
-        // Motion: short, only in answer to a click, and off when Windows animations are off
-        // ------------------------------------------------------------------
-        private static DoubleAnimation Ease(double from, double to, int milliseconds) =>
-            new DoubleAnimation(from, to, TimeSpan.FromMilliseconds(milliseconds))
-            {
-                EasingFunction = new CubicEase { EasingMode = EasingMode.EaseOut }
-            };
-
-        private static void SlideIn(UIElement element, double x, double y)
-        {
-            if (!SystemParameters.ClientAreaAnimation)
-            {
-                return;
-            }
-
-            var offset = new TranslateTransform();
-            element.RenderTransform = offset;
-            element.BeginAnimation(OpacityProperty, Ease(0, 1, 250));
-            offset.BeginAnimation(TranslateTransform.XProperty, Ease(x, 0, 250));
-            offset.BeginAnimation(TranslateTransform.YProperty, Ease(y, 0, 250));
+            Motion.Fade(splash, 0.2, 1, 350);
+            Motion.Zoom(splash, 1.05, 1, 600);
         }
 
         // ------------------------------------------------------------------

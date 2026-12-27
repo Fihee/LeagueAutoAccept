@@ -272,12 +272,24 @@ namespace Leauge_Auto_Accept
                     return null;
                 }
 
-                var owned = JsonNode.Parse(resp.Content).AsArray()
-                    .Where(s => (bool?)s?["isBase"] == true
-                        || (bool?)s?["ownership"]?["owned"] == true
-                        || (bool?)s?["ownership"]?["rental"]?["rented"] == true)
-                    .Select(s => (int?)s["id"] ?? 0)
-                    .ToHashSet();
+                // Several megabytes covering every skin in the game: JsonDocument reads it far
+                // more compactly than JsonNode.
+                static bool IsTrue(JsonElement e, string name) =>
+                    e.TryGetProperty(name, out var value) && value.ValueKind == JsonValueKind.True;
+
+                var owned = new HashSet<int>();
+                using var doc = JsonDocument.Parse(resp.RawBytes);
+                foreach (var skin in doc.RootElement.EnumerateArray())
+                {
+                    bool usable = IsTrue(skin, "isBase")
+                        || (skin.TryGetProperty("ownership", out var ownership)
+                            && (IsTrue(ownership, "owned")
+                                || (ownership.TryGetProperty("rental", out var rental) && IsTrue(rental, "rented"))));
+                    if (usable && skin.TryGetProperty("id", out var id))
+                    {
+                        owned.Add(id.GetInt32());
+                    }
+                }
                 return owned.Count > 0 ? owned : null;
             }
             catch (Exception ex)

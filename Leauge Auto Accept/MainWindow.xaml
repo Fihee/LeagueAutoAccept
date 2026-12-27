@@ -29,11 +29,7 @@
                     shell:WindowChrome.IsHitTestVisibleInChrome="True"
                     MouseLeftButtonDown="TitleBar_MouseLeftButtonDown">
                 <DockPanel>
-                    <Path DockPanel.Dock="Left" Width="19" Height="22" Margin="22,0,14,0" Stretch="Fill"
-                          Fill="{StaticResource Gold1}" VerticalAlignment="Center"
-                          Data="M6,0 L12,3.5 L12,10.5 L6,14 L0,10.5 L0,3.5 Z"/>
-
-                    <StackPanel x:Name="navPanel" DockPanel.Dock="Left" Orientation="Horizontal">
+                    <StackPanel x:Name="navPanel" DockPanel.Dock="Left" Orientation="Horizontal" Margin="18,0,0,0">
                         <Button x:Name="navHome" Content="Home" Style="{StaticResource NavButton}" Click="Nav_Click" Tag="Home"/>
                         <Button x:Name="navArena" Style="{StaticResource NavButton}" Click="Nav_Click" Tag="Arena"/>
                         <Button x:Name="navChat" Content="Chat" Style="{StaticResource NavButton}" Click="Nav_Click" Tag="Chat"/>

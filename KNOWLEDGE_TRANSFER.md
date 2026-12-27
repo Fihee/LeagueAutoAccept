@@ -302,3 +302,5 @@ via `GET /riotclient/region-locale` (`Strings.MatchLocale`).
 
 - The window minimizing triggers `App.TrimWorkingSet`; publishing precompiles the app (`PublishReadyToRun`) to cut startup CPU.
 - `Fonts/*.otf` (Riot's Beaufort and Spiegel) are not in the public repository. Without them the theme falls back to Georgia and Segoe UI.
+- `Motion.cs` holds all animations: short, one-shot, off when Windows animations are off. Do not add looping ones.
+- `App.ReleaseMemory` runs when the role window closes; the client's owned-skins answer alone is about 6 MB.

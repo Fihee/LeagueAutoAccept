@@ -8,7 +8,8 @@ namespace Leauge_Auto_Accept
 {
     internal class InfoView : ViewBase, IRefreshableView
     {
-        private const string SourceUrl = "https://github.com/sweetriverfish/LeagueAutoAccept";
+        private const string OriginalUrl = "https://github.com/sweetriverfish/LeagueAutoAccept";
+        private const string ThisVersionUrl = "https://github.com/Fihee/LeagueAutoAccept";
 
         private string updateMessage = Strings.Get("checking_for_update");
         private bool updateAvailable;
@@ -36,20 +37,6 @@ namespace Leauge_Auto_Accept
 
             Root.Children.Add(Ui.PageHeader(Strings.Get("nav_info")));
 
-            Root.Children.Add(Ui.Card("League Auto Accept",
-                Ui.Row(Strings.Get("version_label"), Ui.Value("v" + Updater.appVersion)),
-                Ui.Row(Strings.Get("made_by"), Ui.Value("Artem"))));
-
-            var source = new TextBlock { FontFamily = Ui.Font("FontBody"), FontSize = 13 };
-            var link = new Hyperlink(new Run(SourceUrl))
-            {
-                Foreground = Ui.Brush("Blue1"),
-                NavigateUri = new System.Uri(SourceUrl)
-            };
-            link.RequestNavigate += OpenLink;
-            source.Inlines.Add(link);
-            Root.Children.Add(Ui.Card(Strings.Get("source_code"), source));
-
             updateText = new TextBlock
             {
                 Text = updateMessage,
@@ -57,7 +44,7 @@ namespace Leauge_Auto_Accept
                 FontSize = 13,
                 Foreground = updateAvailable ? Ui.Brush("Gold2") : Ui.Brush("Grey"),
                 TextWrapping = TextWrapping.Wrap,
-                Margin = new Thickness(0, 0, 0, 10)
+                Margin = new Thickness(0, 10, 0, 10)
             };
 
             var check = new Button
@@ -72,7 +59,22 @@ namespace Leauge_Auto_Accept
                 Updater.checkForUpdates();
             };
 
-            Root.Children.Add(Ui.Card(Strings.Get("version_label"), updateText, check));
+            Root.Children.Add(Ui.Card("League Auto Accept",
+                Ui.Row(Strings.Get("version_label"), Ui.Value("v" + Updater.appVersion)),
+                updateText,
+                check));
+
+            Root.Children.Add(Ui.Card(Strings.Get("credits"),
+                Ui.Row(Strings.Get("made_by"), Ui.Value("Artem (sweetriverfish)")),
+                Ui.Row(Strings.Get("original_project"), Link(OriginalUrl)),
+                Ui.Row(Strings.Get("this_version"), Link(ThisVersionUrl))));
+        }
+
+        private static TextBlock Link(string url)
+        {
+            var link = new Hyperlink(new Run(url)) { Foreground = Ui.Brush("Blue1"), NavigateUri = new System.Uri(url) };
+            link.RequestNavigate += OpenLink;
+            return new TextBlock(link) { FontFamily = Ui.Font("FontBody"), FontSize = 13 };
         }
 
         private static void OpenLink(object sender, RequestNavigateEventArgs e)

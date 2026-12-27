@@ -176,7 +176,15 @@ namespace Leauge_Auto_Accept
         // ------------------------------------------------------------------
         public static ToggleButton Switch(bool value)
         {
-            return new ToggleButton { Style = StyleOf("SwitchToggle"), IsChecked = value };
+            var toggle = new ToggleButton { Style = StyleOf("SwitchToggle"), IsChecked = value };
+            toggle.Click += (s, e) =>
+            {
+                if (toggle.Template.FindName("thumb", toggle) is UIElement thumb)
+                {
+                    Motion.Slide(thumb, toggle.IsChecked == true ? -24 : 24, 0);
+                }
+            };
+            return toggle;
         }
 
         public static Button PickerBtn(string name, string assetPath, Action onClick, bool iconOnly = false)
@@ -255,7 +263,11 @@ namespace Leauge_Auto_Accept
                 var icon = Icons.Get(assetPath);
                 if (icon != null)
                 {
-                    image.Dispatcher.BeginInvoke(new Action(() => image.Source = icon));
+                    image.Dispatcher.BeginInvoke(new Action(() =>
+                    {
+                        image.Source = icon;
+                        Motion.Fade(image, 0, 1, 250);
+                    }));
                 }
             });
         }

@@ -33,6 +33,7 @@ namespace Leauge_Auto_Accept
             }
 
             Sounds.Initialize();
+            Motion.Initialize();
 
             var window = new MainWindow();
             MainWindow = window;
@@ -78,6 +79,16 @@ namespace Leauge_Auto_Accept
         [System.Runtime.InteropServices.DllImport("psapi.dll")]
         private static extern bool EmptyWorkingSet(IntPtr hProcess);
 
+        /// <summary>Frees artwork and data that are no longer in use, including large leftovers.</summary>
+        internal static void ReleaseMemory()
+        {
+            // The first pass lets closed bitmaps finalize; the second one frees and compacts.
+            GC.Collect(GC.MaxGeneration, GCCollectionMode.Forced, blocking: true, compacting: true);
+            GC.WaitForPendingFinalizers();
+            System.Runtime.GCSettings.LargeObjectHeapCompactionMode = System.Runtime.GCLargeObjectHeapCompactionMode.CompactOnce;
+            GC.Collect(GC.MaxGeneration, GCCollectionMode.Aggressive, blocking: true, compacting: true);
+        }
+
         /// <summary>
         /// Compacts the managed heap and returns idle pages to the OS so the process does not
         /// sit on a large working set while it is only waiting for the League client.
@@ -86,9 +97,7 @@ namespace Leauge_Auto_Accept
         {
             try
             {
-                GC.Collect(GC.MaxGeneration, GCCollectionMode.Forced, blocking: true, compacting: true);
-                GC.WaitForPendingFinalizers();
-                GC.Collect(GC.MaxGeneration, GCCollectionMode.Forced, blocking: true, compacting: true);
+                ReleaseMemory();
 
                 using var process = System.Diagnostics.Process.GetCurrentProcess();
                 EmptyWorkingSet(process.Handle);
