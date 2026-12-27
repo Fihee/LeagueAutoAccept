@@ -1,0 +1,23 @@
+using System.Windows;
+using System.Windows.Controls;
+
+namespace Leauge_Auto_Accept
+{
+    /// <summary>Base for the main content screens. Provides a scrollable vertical host.</summary>
+    internal abstract class ViewBase : UserControl
+    {
+        protected readonly StackPanel Root = new StackPanel { MaxWidth = 820, Margin = new Thickness(32, 26, 32, 26) };
+
+        protected ViewBase()
+        {
+            var scroll = new ScrollViewer
+            {
+                VerticalScrollBarVisibility = ScrollBarVisibility.Auto,
+                HorizontalScrollBarVisibility = ScrollBarVisibility.Disabled,
+                Content = Root
+            };
+            Content = scroll;
+            Background = Ui.Brush("BgDeep");
+        }
+    }
+}

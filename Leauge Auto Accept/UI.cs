@@ -1,0 +1,409 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using System.Threading.Tasks;
+using System.Windows;
+using System.Windows.Controls;
+using System.Windows.Controls.Primitives;
+using System.Windows.Media;
+
+namespace Leauge_Auto_Accept
+{
+    /// <summary>Shared helpers for building the League-styled screens in code.</summary>
+    internal static class Ui
+    {
+        public static object Res(string key) => Application.Current.TryFindResource(key);
+        public static Brush Brush(string key) => (Brush)Res(key);
+        public static FontFamily Font(string key) => (FontFamily)Res(key);
+        public static Style StyleOf(string key) => (Style)Res(key);
+
+        // ------------------------------------------------------------------
+        // Text
+        // ------------------------------------------------------------------
+        /// <summary>Page heading with an optional subtitle.</summary>
+        public static UIElement PageHeader(string title, string subtitle = null)
+        {
+            var stack = new StackPanel { Margin = new Thickness(0, 0, 0, 20) };
+            stack.Children.Add(new TextBlock
+            {
+                Text = title,
+                Style = StyleOf("HeaderText"),
+                FontSize = 28,
+                Foreground = Brush("Gold3")
+            });
+            if (!string.IsNullOrWhiteSpace(subtitle))
+            {
+                stack.Children.Add(new TextBlock
+                {
+                    Text = subtitle,
+                    Style = StyleOf("MutedText"),
+                    FontSize = 13,
+                    TextWrapping = TextWrapping.Wrap,
+                    Margin = new Thickness(0, 6, 0, 0)
+                });
+            }
+            return stack;
+        }
+
+        public static TextBlock Muted(string text)
+        {
+            return new TextBlock
+            {
+                Text = text,
+                FontFamily = Font("FontBody"),
+                FontSize = 12,
+                Foreground = Brush("Grey"),
+                TextWrapping = TextWrapping.Wrap,
+                Margin = new Thickness(0, 0, 0, 12)
+            };
+        }
+
+        public static TextBlock Value(string text)
+        {
+            return new TextBlock
+            {
+                Text = string.IsNullOrWhiteSpace(text) ? "—" : text,
+                FontFamily = Font("FontBody"),
+                FontSize = 13,
+                Foreground = Brush("Gold3"),
+                VerticalAlignment = VerticalAlignment.Center,
+                TextWrapping = TextWrapping.Wrap
+            };
+        }
+
+        // ------------------------------------------------------------------
+        // Layout
+        // ------------------------------------------------------------------
+        public static Border Card(string title, params UIElement[] rows)
+        {
+            var panel = new StackPanel();
+            if (!string.IsNullOrEmpty(title))
+            {
+                panel.Children.Add(new TextBlock
+                {
+                    Text = title,
+                    FontFamily = Font("FontHeader"),
+                    FontSize = 18,
+                    Foreground = Brush("Gold1"),
+                    Margin = new Thickness(0, 0, 0, 10)
+                });
+            }
+
+            foreach (var row in rows)
+            {
+                if (row != null)
+                {
+                    panel.Children.Add(row);
+                }
+            }
+
+            return new Border
+            {
+                Style = StyleOf("HexCard"),
+                Margin = new Thickness(0, 0, 0, 18),
+                Child = panel
+            };
+        }
+
+        public static Grid Row(string label, UIElement control) => Row(label, control, 290);
+
+        public static Grid Row(string label, UIElement control, double labelWidth)
+        {
+            var grid = new Grid { Margin = new Thickness(0, 6, 0, 6) };
+            grid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(labelWidth) });
+            grid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
+
+            var text = new TextBlock
+            {
+                Text = label,
+                FontFamily = Font("FontBody"),
+                FontSize = 13,
+                Foreground = Brush("Gold3"),
+                VerticalAlignment = VerticalAlignment.Center,
+                TextWrapping = TextWrapping.Wrap,
+                Margin = new Thickness(0, 0, 14, 0)
+            };
+            Grid.SetColumn(text, 0);
+            grid.Children.Add(text);
+
+            control.SetValue(FrameworkElement.HorizontalAlignmentProperty, HorizontalAlignment.Stretch);
+            control.SetValue(FrameworkElement.VerticalAlignmentProperty, VerticalAlignment.Center);
+            Grid.SetColumn(control, 1);
+            grid.Children.Add(control);
+
+            return grid;
+        }
+
+        public static Grid ToggleRow(string title, string description, ToggleButton toggle)
+        {
+            var grid = new Grid { Margin = new Thickness(0, 9, 0, 9) };
+            grid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
+            grid.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
+
+            var stack = new StackPanel { VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(0, 0, 14, 0) };
+            stack.Children.Add(new TextBlock
+            {
+                Text = title,
+                FontFamily = Font("FontBody"),
+                FontSize = 14,
+                Foreground = Brush("Gold3")
+            });
+            if (!string.IsNullOrWhiteSpace(description))
+            {
+                stack.Children.Add(new TextBlock
+                {
+                    Text = description,
+                    FontFamily = Font("FontBody"),
+                    FontSize = 12.5,
+                    Foreground = Brush("Grey"),
+                    TextWrapping = TextWrapping.Wrap,
+                    Margin = new Thickness(0, 3, 0, 0)
+                });
+            }
+            Grid.SetColumn(stack, 0);
+            grid.Children.Add(stack);
+
+            System.Windows.Automation.AutomationProperties.SetName(toggle, title);
+            toggle.VerticalAlignment = VerticalAlignment.Center;
+            Grid.SetColumn(toggle, 1);
+            grid.Children.Add(toggle);
+
+            return grid;
+        }
+
+        // ------------------------------------------------------------------
+        // Controls
+        // ------------------------------------------------------------------
+        public static ToggleButton Switch(bool value)
+        {
+            return new ToggleButton { Style = StyleOf("SwitchToggle"), IsChecked = value };
+        }
+
+        public static Button PickerBtn(string name, string assetPath, Action onClick)
+        {
+            var button = new Button { Style = StyleOf("PickerButton") };
+
+            var stack = new StackPanel { Orientation = Orientation.Horizontal };
+
+            // Framed thumbnail with a text placeholder that shows until the icon loads.
+            var thumb = new Grid { Width = 44, Height = 44, Margin = new Thickness(0, 0, 12, 0) };
+            thumb.Children.Add(new Border
+            {
+                Background = Brush("BgPanel"),
+                BorderBrush = Brush("Line"),
+                BorderThickness = new Thickness(1),
+                CornerRadius = new CornerRadius(2)
+            });
+            thumb.Children.Add(new TextBlock
+            {
+                Text = string.IsNullOrWhiteSpace(name) ? "+" : name.Substring(0, 1).ToUpperInvariant(),
+                FontFamily = Font("FontHeader"),
+                FontSize = 20,
+                Foreground = Brush("Gold1"),
+                HorizontalAlignment = HorizontalAlignment.Center,
+                VerticalAlignment = VerticalAlignment.Center
+            });
+
+            var image = new Image { Stretch = Stretch.UniformToFill };
+            thumb.Children.Add(image);
+            stack.Children.Add(thumb);
+
+            stack.Children.Add(new TextBlock
+            {
+                Text = string.IsNullOrWhiteSpace(name) ? Strings.Get("not_set") : name,
+                FontFamily = Font("FontBody"),
+                FontSize = 14,
+                Foreground = Brush(string.IsNullOrWhiteSpace(name) ? "Grey" : "Gold3"),
+                VerticalAlignment = VerticalAlignment.Center
+            });
+
+            LoadIconAsync(image, assetPath);
+
+            button.Content = stack;
+            if (onClick != null)
+            {
+                button.Click += (s, e) => onClick();
+            }
+            return button;
+        }
+
+        /// <summary>Loads an icon off the UI thread (cached in <see cref="Icons"/>) and applies it when ready.</summary>
+        public static void LoadIconAsync(Image image, string assetPath)
+        {
+            if (string.IsNullOrWhiteSpace(assetPath))
+            {
+                return;
+            }
+
+            var cached = Icons.GetCached(assetPath);
+            if (cached != null)
+            {
+                image.Source = cached;
+                return;
+            }
+
+            Task.Run(() =>
+            {
+                var icon = Icons.Get(assetPath);
+                if (icon != null)
+                {
+                    image.Dispatcher.BeginInvoke(new Action(() => image.Source = icon));
+                }
+            });
+        }
+
+        public static TextBox DarkInput(string text)
+        {
+            return new TextBox { Style = StyleOf("DarkTextBox"), Text = text ?? "" };
+        }
+
+        /// <summary>A time input with separate minutes and seconds boxes (stored in milliseconds).</summary>
+        public static UIElement TimeInput(int item)
+        {
+            bool updating = false;
+            var minutes = NumberBox(72, 5);
+            var seconds = NumberBox(52, 2);
+            System.Windows.Automation.AutomationProperties.SetName(minutes, Strings.Get("unit_minutes"));
+            System.Windows.Automation.AutomationProperties.SetName(seconds, Strings.Get("unit_seconds"));
+
+            void Apply()
+            {
+                if (updating)
+                {
+                    return;
+                }
+
+                int.TryParse(minutes.Text, out int m);
+                int.TryParse(seconds.Text, out int s);
+                Settings.setDelay(item, (int)Math.Min((m * 60L + s) * 1000, 999999999));
+            }
+
+            void ShowValue()
+            {
+                updating = true;
+                int totalSeconds = Settings.getDelay(item) / 1000;
+                minutes.Text = (totalSeconds / 60).ToString();
+                seconds.Text = (totalSeconds % 60).ToString();
+                updating = false;
+            }
+
+            var panel = new StackPanel { Orientation = Orientation.Horizontal };
+            void Add(TextBox box, string unit)
+            {
+                box.TextChanged += (s, e) => Apply();
+                // Tidy up once the user leaves the box: 90 sec becomes 1 min 30 sec, empty becomes 0.
+                box.LostKeyboardFocus += (s, e) => ShowValue();
+                panel.Children.Add(box);
+                panel.Children.Add(new TextBlock
+                {
+                    Text = unit,
+                    Style = StyleOf("MutedText"),
+                    FontSize = 13,
+                    VerticalAlignment = VerticalAlignment.Center,
+                    Margin = new Thickness(8, 0, 18, 0)
+                });
+            }
+
+            ShowValue();
+            Add(minutes, Strings.Get("unit_minutes_short"));
+            Add(seconds, Strings.Get("unit_seconds_short"));
+            return panel;
+        }
+
+        private static TextBox NumberBox(double width, int maxLength)
+        {
+            var box = new TextBox
+            {
+                Style = StyleOf("DarkTextBox"),
+                Width = width,
+                MaxLength = maxLength,
+                TextAlignment = TextAlignment.Right
+            };
+            box.PreviewTextInput += (s, e) =>
+            {
+                e.Handled = !e.Text.All(char.IsDigit);
+            };
+            return box;
+        }
+
+        // ------------------------------------------------------------------
+        // Pickers
+        // ------------------------------------------------------------------
+        public static PickerItem PickChampion(string title, bool ban = false)
+        {
+            if (!Data.champsSorted.Any())
+            {
+                Data.loadChampionsList();
+            }
+            var picked = Pick(title, Data.champsSorted.Select(c => new PickerItem
+            {
+                Name = c.name,
+                Id = c.id,
+                AssetPath = c.portrait,
+                Lanes = ChampionLanes.Get(c.id)
+            }), showLaneFilter: true);
+
+            // "0" is the "None" choice.
+            if (picked != null && picked.Id != "0")
+            {
+                if (ban)
+                {
+                    Sounds.Ban(picked.Id);
+                }
+                else
+                {
+                    Sounds.Pick(picked.Id);
+                }
+            }
+            return picked;
+        }
+
+        public static PickerItem PickSkin(string title, string championId)
+        {
+            var owned = Data.loadOwnedSkinIds();
+            title += " - " + Strings.Get(owned == null ? "skins_all" : "skins_owned");
+
+            var picked = Pick(title, Data.loadSkins(championId, owned).Select(s => new PickerItem
+            {
+                Name = s.name,
+                Id = s.id,
+                AssetPath = s.portrait
+            }), showLaneFilter: false);
+
+            if (picked != null)
+            {
+                Sounds.Tile();
+            }
+            return picked;
+        }
+
+        public static PickerItem PickSpell(string title)
+        {
+            if (!Data.spellsSorted.Any())
+            {
+                Data.loadSpellsList();
+            }
+            var picked = Pick(title, Data.spellsSorted.Select(s => new PickerItem
+            {
+                Name = s.name,
+                Id = s.id,
+                AssetPath = s.iconPath
+            }), showLaneFilter: false);
+
+            if (picked != null && picked.Id != "0")
+            {
+                Sounds.Spell(picked.Id);
+            }
+            return picked;
+        }
+
+        private static PickerItem Pick(string title, IEnumerable<PickerItem> items, bool showLaneFilter)
+        {
+            var window = new PickerWindow(title, items.ToList(), showLaneFilter)
+            {
+                Owner = Application.Current.MainWindow
+            };
+            return window.ShowDialog() == true ? window.Result : null;
+        }
+    }
+}
