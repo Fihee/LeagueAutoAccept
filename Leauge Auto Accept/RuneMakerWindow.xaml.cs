@@ -64,7 +64,6 @@ namespace Leauge_Auto_Accept
             nameLabel.Text = Strings.Get("page_name");
             hintText.Text = Strings.Get("rune_maker_hint");
 
-            pageName = currentName;
             if (!string.IsNullOrWhiteSpace(currentName) && currentName != "Unselected")
             {
                 nameBox.Text = currentName;
@@ -485,7 +484,7 @@ namespace Leauge_Auto_Accept
 
             Result = new RuneMakerResult
             {
-                Name = string.IsNullOrWhiteSpace(pageName) ? Strings.Get("rune_page_default_name") : pageName.Trim(),
+                Name = string.IsNullOrWhiteSpace(pageName) ? Data.runeStyleById(primaryStyleId)?.name ?? Strings.Get("rune_page_default_name") : pageName.Trim(),
                 Spec = new RuneSpec
                 {
                     PrimaryStyleId = primaryStyleId,

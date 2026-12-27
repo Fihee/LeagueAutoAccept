@@ -106,8 +106,6 @@
 
             <!-- Buttons -->
             <Grid Grid.Row="4" Margin="16,12,16,16">
-                <Button x:Name="noneButton" Content="None" Style="{StaticResource GoldButton}"
-                        HorizontalAlignment="Left" MinWidth="90" Click="None_Click"/>
                 <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
                     <Button Content="Cancel" Style="{StaticResource GoldButton}" MinWidth="100"
                             Margin="0,0,8,0" Click="Cancel_Click"/>

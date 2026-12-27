@@ -183,12 +183,6 @@ namespace Leauge_Auto_Accept
             Accept();
         }
 
-        private void None_Click(object sender, RoutedEventArgs e)
-        {
-            Result = PickerItem.None();
-            DialogResult = true;
-        }
-
         private void Cancel_Click(object sender, RoutedEventArgs e)
         {
             DialogResult = false;

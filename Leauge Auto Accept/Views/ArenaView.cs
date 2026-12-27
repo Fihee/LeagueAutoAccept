@@ -56,6 +56,10 @@ namespace Leauge_Auto_Accept
                     Settings.saveSelectedChamp(item.Name, item.Id, picker);
                     RefreshUi();
                 }
+            }, () =>
+            {
+                Settings.saveSelectedChamp("Unselected", "0", picker);
+                RefreshUi();
             });
             button.ToolTip = description;
             return Ui.Row(label, button);

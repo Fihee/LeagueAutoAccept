@@ -187,11 +187,15 @@ namespace Leauge_Auto_Accept
             return toggle;
         }
 
-        public static Button PickerBtn(string name, string assetPath, Action onClick, bool iconOnly = false)
+        /// <summary>
+        /// A button showing the current choice; clicking it opens a picker. While something is chosen
+        /// it carries a small remove button when <paramref name="onClear"/> is given.
+        /// </summary>
+        public static Button PickerBtn(string name, string assetPath, Action onClick, Action onClear, bool iconOnly = false)
         {
             var button = new Button { Style = StyleOf("PickerButton") };
 
-            var stack = new StackPanel { Orientation = Orientation.Horizontal };
+            var stack = new DockPanel();
 
             // Framed thumbnail with a text placeholder that shows until the icon loads.
             var thumb = new Grid { Width = 44, Height = 44, Margin = new Thickness(0, 0, iconOnly ? 0 : 12, 0) };
@@ -216,6 +220,24 @@ namespace Leauge_Auto_Accept
             thumb.Children.Add(image);
             stack.Children.Add(thumb);
 
+            if (!string.IsNullOrWhiteSpace(name))
+            {
+                var clear = ClearButton(name, onClear, iconOnly ? 18 : 28);
+                if (iconOnly)
+                {
+                    // No room beside the icon: sit on its corner.
+                    clear.Background = Brush("BgDeep");
+                    clear.HorizontalAlignment = HorizontalAlignment.Right;
+                    clear.VerticalAlignment = VerticalAlignment.Top;
+                    thumb.Children.Add(clear);
+                }
+                else
+                {
+                    DockPanel.SetDock(clear, Dock.Right);
+                    stack.Children.Add(clear);
+                }
+            }
+
             string text = string.IsNullOrWhiteSpace(name) ? Strings.Get("not_set") : name;
             if (iconOnly)
             {
@@ -229,6 +251,7 @@ namespace Leauge_Auto_Accept
                     FontFamily = Font("FontBody"),
                     FontSize = 14,
                     Foreground = Brush(string.IsNullOrWhiteSpace(name) ? "Grey" : "Gold3"),
+                    TextTrimming = TextTrimming.CharacterEllipsis,
                     VerticalAlignment = VerticalAlignment.Center
                 });
             }
@@ -241,6 +264,27 @@ namespace Leauge_Auto_Accept
                 button.Click += (s, e) => onClick();
             }
             return button;
+        }
+
+        private static Button ClearButton(string name, Action onClear, double size)
+        {
+            string label = Strings.Get("remove") + ": " + name;
+            var clear = new Button
+            {
+                Content = "\uE711",
+                Style = StyleOf("ChromeButton"),
+                Width = size,
+                Height = size,
+                ToolTip = label
+            };
+            System.Windows.Automation.AutomationProperties.SetName(clear, label);
+            clear.Click += (s, e) =>
+            {
+                // It sits inside the picker button, which must not open as well.
+                e.Handled = true;
+                onClear();
+            };
+            return clear;
         }
 
         /// <summary>Loads an icon off the UI thread (cached in <see cref="Icons"/>) and applies it when ready.</summary>
@@ -363,8 +407,7 @@ namespace Leauge_Auto_Accept
                 Lanes = ChampionLanes.Get(c.id)
             }), showLaneFilter: true);
 
-            // "0" is the "None" choice.
-            if (picked != null && picked.Id != "0")
+            if (picked != null)
             {
                 if (ban)
                 {
@@ -391,7 +434,7 @@ namespace Leauge_Auto_Accept
                 AssetPath = s.iconPath
             }), showLaneFilter: false);
 
-            if (picked != null && picked.Id != "0")
+            if (picked != null)
             {
                 Sounds.Spell(picked.Id);
             }

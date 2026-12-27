@@ -34,10 +34,5 @@ namespace Leauge_Auto_Accept
         }
 
         public event PropertyChangedEventHandler PropertyChanged;
-
-        public static PickerItem None()
-        {
-            return new PickerItem { Name = "Unselected", Id = "0" };
-        }
     }
 }

@@ -214,8 +214,7 @@ namespace Leauge_Auto_Accept
             {
                 Content = Strings.Get(hasChampion ? "change_champion" : "choose_champion"),
                 Style = Ui.StyleOf(hasChampion ? "GoldButton" : "PrimaryButton"),
-                HorizontalAlignment = HorizontalAlignment.Left,
-                Margin = new Thickness(0, 12, 0, 16)
+                Margin = new Thickness(0, 0, 8, 0)
             };
             change.Click += (s, e) =>
             {
@@ -226,8 +225,23 @@ namespace Leauge_Auto_Accept
                     BuildChampion();
                 }
             };
-            details.Children.Add(change);
-            details.Children.Add(Field(Strings.Get("rune_page").Trim(), RuneButton()));
+            var actions = new StackPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(0, 12, 0, 16) };
+            actions.Children.Add(change);
+            details.Children.Add(actions);
+
+            if (hasChampion)
+            {
+                var remove = new Button { Content = Strings.Get("remove"), Style = Ui.StyleOf("DangerButton") };
+                remove.Click += (s, e) =>
+                {
+                    Settings.saveRoleChamp(role, backup, "Unselected", "0");
+                    BuildChampion();
+                };
+                actions.Children.Add(remove);
+
+                // Without a champion its rune page is never used.
+                details.Children.Add(Field(Strings.Get("rune_page").Trim(), RuneButton()));
+            }
 
             Motion.SlideIn(details, -20, 0);
             LoadSkins();
@@ -256,7 +270,16 @@ namespace Leauge_Auto_Accept
         {
             string[] slot = (backup ? Settings.roleBackupChampRunes : Settings.roleChampRunes)[role];
 
-            return Ui.PickerBtn(slot[1] == "0" ? null : slot[0], RuneSpec.PrimaryStyleIcon(slot[1]), () =>
+            // Older versions saved unnamed pages as "Unselected"; show their rune tree instead.
+            string name = slot[1] == "0" ? null : slot[0];
+            if (name == "Unselected")
+            {
+                name = RuneSpec.TryParse(slot[1], out var spec)
+                    ? Data.runeStyleById(spec.PrimaryStyleId)?.name ?? Strings.Get("rune_page_default_name")
+                    : Strings.Get("rune_page_default_name");
+            }
+
+            return Ui.PickerBtn(name, RuneSpec.PrimaryStyleIcon(slot[1]), () =>
             {
                 var result = RuneMakerWindow.Show(slot[0], slot[1]);
                 if (result != null)
@@ -264,6 +287,10 @@ namespace Leauge_Auto_Accept
                     Settings.saveRoleRune(role, backup, result.Name, result.Spec.Encode());
                     BuildChampion();
                 }
+            }, () =>
+            {
+                Settings.saveRoleRune(role, backup, "Unselected", "0");
+                BuildChampion();
             });
         }
 
@@ -509,6 +536,10 @@ namespace Leauge_Auto_Accept
                     Settings.saveRoleBan(role, backupBan, item.Name, item.Id);
                     BuildShared();
                 }
+            }, () =>
+            {
+                Settings.saveRoleBan(role, backupBan, "Unselected", "0");
+                BuildShared();
             });
         }
 
@@ -525,6 +556,10 @@ namespace Leauge_Auto_Accept
                     Settings.saveRoleSpell(role, slotIndex, item.Name, item.Id);
                     BuildShared();
                 }
+            }, () =>
+            {
+                Settings.saveRoleSpell(role, slotIndex, "Unselected", "0");
+                BuildShared();
             }, iconOnly: true);
             AutomationProperties.SetName(button, label);
             button.Margin = new Thickness(0, 0, 8, 0);
