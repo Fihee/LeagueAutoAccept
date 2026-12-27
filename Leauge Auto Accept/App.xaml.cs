@@ -76,10 +76,10 @@ namespace Leauge_Auto_Accept
             })
             { IsBackground = true, Name = "Data-Preload" }.Start();
 
-            if (!IntroWindow.Seen && !startMinimized)
+            if (!Tour.Seen && !startMinimized)
             {
                 // After the main window has drawn, so the tour opens on top of it.
-                Dispatcher.BeginInvoke(IntroWindow.ShowOnce, System.Windows.Threading.DispatcherPriority.ApplicationIdle);
+                Dispatcher.BeginInvoke(() => window.StartTour(Tour.AllSteps), System.Windows.Threading.DispatcherPriority.ApplicationIdle);
             }
         }
 

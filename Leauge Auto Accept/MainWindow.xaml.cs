@@ -24,12 +24,14 @@ namespace Leauge_Auto_Accept
 
             navArena.Content = Strings.Get("nav_arena");
             navSettings.Content = Strings.Get("nav_settings");
+            navHowTo.Content = Strings.Get("nav_howto");
             navInfo.Content = Strings.Get("nav_info");
 
             navButtons["Home"] = navHome;
             navButtons["Arena"] = navArena;
             navButtons["Chat"] = navChat;
             navButtons["Settings"] = navSettings;
+            navButtons["HowTo"] = navHowTo;
             navButtons["Info"] = navInfo;
 
             LCU.LeagueConnected += OnLeagueConnected;
@@ -161,6 +163,31 @@ namespace Leauge_Auto_Accept
             }
         }
 
+        /// <summary>Highlights the given controls one after another (see <see cref="Tour"/>).</summary>
+        public void StartTour(string[] steps)
+        {
+            tourHost.Child = new Tour(steps, OpenTourStep, () => tourHost.Child = null);
+        }
+
+        private FrameworkElement OpenTourStep(string step)
+        {
+            string page = step switch
+            {
+                "arena" => "Arena",
+                "chat" => "Chat",
+                "howto" => "HowTo",
+                "save" or "timing" or "background" => "Settings",
+                _ => "Home"
+            };
+            if (!views.TryGetValue(page, out var view) || screenHost.Content != view)
+            {
+                Navigate(page);
+                view = views[page];
+            }
+            // Without a control of its own the step is about the page: point at its tab.
+            return (view as ViewBase)?.TourTarget(step) ?? navButtons[page];
+        }
+
         private UserControl CreateView(string key)
         {
             switch (key)
@@ -169,6 +196,7 @@ namespace Leauge_Auto_Accept
                 case "Arena": return new ArenaView();
                 case "Chat": return new ChatView();
                 case "Settings": return new SettingsView();
+                case "HowTo": return new HowToView(StartTour);
                 case "Info": return new InfoView();
                 default: return new HomeView();
             }

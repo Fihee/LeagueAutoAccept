@@ -6,6 +6,17 @@ namespace Leauge_Auto_Accept
 {
     internal class SettingsView : ViewBase, IRefreshableView
     {
+        private UIElement saveRow;
+        private UIElement startupCard;
+        private UIElement delaysCard;
+
+        public override FrameworkElement TourTarget(string step) => (FrameworkElement)(step switch
+        {
+            "save" => saveRow,
+            "background" => startupCard,
+            _ => delaysCard
+        });
+
         public SettingsView()
         {
             RefreshUi();
@@ -30,6 +41,7 @@ namespace Leauge_Auto_Accept
                 Toggle(Strings.Get("auto_restart_queue"), Join("desc_auto_restart_queue_1", "desc_auto_restart_queue_2"), Settings.autoRestartQueue, 7),
                 Toggle(Strings.Get("cancel_queue_after_dodge"), Strings.Get("desc_cancel_queue_dodge"), Settings.cancelQueueAfterDodge, 8)
             };
+            saveRow = toggles[0];
             Root.Children.Add(Ui.Card(null, toggles.ToArray()));
 
             // ---- Startup & tray ----
@@ -39,7 +51,8 @@ namespace Leauge_Auto_Accept
                 Toggle(Strings.Get("auto_open_with_league"), Strings.Get("desc_auto_open_with_league"), Settings.autoOpenWithLeague, 11),
                 Toggle(Strings.Get("auto_close_with_league"), Strings.Get("desc_auto_close_with_league"), Settings.autoCloseWithLeague, 12)
             };
-            Root.Children.Add(Ui.Card(Strings.Get("startup_and_tray"), startup.ToArray()));
+            startupCard = Ui.Card(Strings.Get("startup_and_tray"), startup.ToArray());
+            Root.Children.Add(startupCard);
 
             // ---- Delays ----
             var delays = new List<UIElement>
@@ -53,7 +66,8 @@ namespace Leauge_Auto_Accept
                 Ui.Row(Strings.Get("max_queue_time"), Ui.TimeInput(6)),
                 Ui.Row(Strings.Get("chat_messages_delay"), Ui.TimeInput(7))
             };
-            Root.Children.Add(Ui.Card(Strings.Get("delay_settings"), delays.ToArray()));
+            delaysCard = Ui.Card(Strings.Get("delay_settings"), delays.ToArray());
+            Root.Children.Add(delaysCard);
 
             // ---- Language ----
             var languages = new WrapPanel { Margin = new Thickness(0, 4, 0, 0) };

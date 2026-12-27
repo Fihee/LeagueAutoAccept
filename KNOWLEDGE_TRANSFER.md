@@ -66,7 +66,7 @@ LeagueAutoAccept-main/
 │  ├─ Views/                           ← HomeView, ArenaView, ChatView, SettingsView, InfoView
 │  ├─ LCUTypes/                        ← typed LCU request/response records
 │  ├─ Theme/Theme.xaml                 ← brushes, fonts, control styles
-│  ├─ Languages/*.json                 ← en.json, pt-BR.json, …
+│  ├─ Languages/*.json                 ← en.json, tl.json (Taglish)
 │  └─ icon.ico, NLog.config
 ├─ publish/                            ← self-contained win-x64 output (ship this, zipped)
 └─ League Auto Accept.zip              ← a pre-built distribution (for reference)
@@ -304,4 +304,4 @@ via `GET /riotclient/region-locale` (`Strings.MatchLocale`).
 - `Fonts/*.otf` (Riot's Beaufort and Spiegel) are not in the public repository. Without them the theme falls back to Georgia and Segoe UI.
 - `Motion.cs` holds all animations: short, one-shot, off when Windows animations are off. Do not add looping ones.
 - `App.ReleaseMemory` runs when the role window closes; the client's owned-skins answer alone is about 6 MB.
-- `ImageDownload` fetches missing images into `Assets` at startup; `IntroWindow` shows its progress on the first start (remembered by `Leauge Auto Accept Intro Seen.txt` in `%AppData%`).
+- `ImageDownload` fetches missing images into `Assets` at startup; `Tour` highlights the main controls and shows the download progress on the first start (remembered by `Leauge Auto Accept Intro Seen.txt` in `%AppData%`).

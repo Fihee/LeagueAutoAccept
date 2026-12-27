@@ -19,6 +19,8 @@ namespace Leauge_Auto_Accept
             RefreshUi();
         }
 
+        public override FrameworkElement TourTarget(string step) => step == "accept" ? hero : cards;
+
         public void RefreshUi()
         {
             Root.Children.Clear();

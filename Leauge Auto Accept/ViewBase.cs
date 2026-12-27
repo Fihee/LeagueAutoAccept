@@ -8,6 +8,9 @@ namespace Leauge_Auto_Accept
     {
         protected readonly StackPanel Root = new StackPanel { MaxWidth = 820, Margin = new Thickness(32, 26, 32, 26) };
 
+        /// <summary>The control a tour step highlights on this page, or null for the page itself.</summary>
+        public virtual FrameworkElement TourTarget(string step) => null;
+
         protected ViewBase()
         {
             var scroll = new ScrollViewer

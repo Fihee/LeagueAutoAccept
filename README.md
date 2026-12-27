@@ -20,7 +20,8 @@ What this version adds: a new graphical interface, picks per role with backups, 
 - Arena options, including bravery and crowd favourites
 - Sends chat messages when champ select starts
 - Adjustable delays for picking, banning and locking in
-- English and Brazilian Portuguese
+- A first-start tour and a How to page
+- English and Taglish
 
 Skins you don't own are skipped. Open League before choosing a skin to see only the ones you have.
 

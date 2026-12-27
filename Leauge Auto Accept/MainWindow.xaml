@@ -34,6 +34,7 @@
                         <Button x:Name="navArena" Style="{StaticResource NavButton}" Click="Nav_Click" Tag="Arena"/>
                         <Button x:Name="navChat" Content="Chat" Style="{StaticResource NavButton}" Click="Nav_Click" Tag="Chat"/>
                         <Button x:Name="navSettings" Style="{StaticResource NavButton}" Click="Nav_Click" Tag="Settings"/>
+                        <Button x:Name="navHowTo" Style="{StaticResource NavButton}" Click="Nav_Click" Tag="HowTo"/>
                         <Button x:Name="navInfo" Style="{StaticResource NavButton}" Click="Nav_Click" Tag="Info"/>
                     </StackPanel>
 
@@ -59,6 +60,9 @@
             </Border>
 
             <ContentControl x:Name="screenHost" Grid.Row="1" Focusable="False"/>
+
+            <!-- Covers the whole window while a tour runs. -->
+            <Decorator x:Name="tourHost" Grid.RowSpan="2"/>
         </Grid>
     </Border>
 </Window>
