@@ -304,3 +304,4 @@ via `GET /riotclient/region-locale` (`Strings.MatchLocale`).
 - `Fonts/*.otf` (Riot's Beaufort and Spiegel) are not in the public repository. Without them the theme falls back to Georgia and Segoe UI.
 - `Motion.cs` holds all animations: short, one-shot, off when Windows animations are off. Do not add looping ones.
 - `App.ReleaseMemory` runs when the role window closes; the client's owned-skins answer alone is about 6 MB.
+- `ImageDownload` fetches missing images into `Assets` at startup; `IntroWindow` shows its progress on the first start (remembered by `Leauge Auto Accept Intro Seen.txt` in `%AppData%`).

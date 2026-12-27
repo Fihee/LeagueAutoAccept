@@ -68,8 +68,13 @@ namespace Leauge_Auto_Accept
         {
             // Uri resolves any ".." so the result always stays inside the folder.
             var uri = new Uri(url);
-            return Path.Combine(LocalRoot, uri.Host, uri.AbsolutePath.TrimStart('/'));
+            // ".../portrait" is itself a file, so skins cannot live in a folder of that name.
+            string path = uri.AbsolutePath.TrimStart('/').Replace("/portrait/skin/", "/portrait-skin/");
+            return Path.Combine(LocalRoot, uri.Host, path);
         }
+
+        /// <summary>Whether a local copy of the resource exists.</summary>
+        public static bool HasLocal(string url) => File.Exists(LocalPath(url));
 
         /// <summary>Returns the local copy of a resource, or null when there is none.</summary>
         public static byte[] GetLocal(string url)

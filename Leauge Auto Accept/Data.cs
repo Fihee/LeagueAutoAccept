@@ -618,13 +618,9 @@ namespace Leauge_Auto_Accept
         /// Warms the icon cache with every rune tree and rune icon so the rune maker paints
         /// them immediately instead of showing placeholder letters while they download.
         /// </summary>
-        public static void preloadRuneIcons()
+        /// <summary>Asset paths of every rune tree, rune and stat shard icon.</summary>
+        public static HashSet<string> runeIconPaths()
         {
-            if (!runeStyles.Any())
-            {
-                return;
-            }
-
             var paths = new HashSet<string>(StringComparer.Ordinal);
             foreach (var style in runeStyles)
             {
@@ -646,9 +642,14 @@ namespace Leauge_Auto_Accept
                 }
             }
 
+            return paths;
+        }
+
+        public static void preloadRuneIcons()
+        {
             // The assets are tiny, so a handful in parallel is plenty for a background warm-up.
             System.Threading.Tasks.Parallel.ForEach(
-                paths,
+                runeIconPaths(),
                 new System.Threading.Tasks.ParallelOptions { MaxDegreeOfParallelism = 6 },
                 path => Icons.Get(path));
         }

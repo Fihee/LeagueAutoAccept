@@ -63,17 +63,24 @@ namespace Leauge_Auto_Accept
                 Data.loadChampionsList();
                 Data.loadSpellsList();
                 Data.loadRuneStyles();
-                Data.preloadRuneIcons();
 
                 // Refresh the visible screens so champion/spell icons appear once loaded.
                 window.Dispatcher.Invoke(window.RefreshAllViews);
 
                 Sounds.Preload();
+                ImageDownload.Run();
+                Data.preloadRuneIcons();
 
                 // Hand back the memory the initial load touched but no longer needs.
                 TrimWorkingSet();
             })
             { IsBackground = true, Name = "Data-Preload" }.Start();
+
+            if (!IntroWindow.Seen && !startMinimized)
+            {
+                // After the main window has drawn, so the tour opens on top of it.
+                Dispatcher.BeginInvoke(IntroWindow.ShowOnce, System.Windows.Threading.DispatcherPriority.ApplicationIdle);
+            }
         }
 
         [System.Runtime.InteropServices.DllImport("psapi.dll")]
