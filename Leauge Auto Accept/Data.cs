@@ -13,6 +13,8 @@ namespace Leauge_Auto_Accept
         public bool free { get; set; }
         /// <summary>LCU local asset path for the icon (e.g. /lol-game-data/assets/v1/champion-icons/1.png). May be null.</summary>
         public string portrait { get; set; }
+        /// <summary>LCU asset path of the splash art (skins only).</summary>
+        public string splash { get; set; }
     }
 
     public class spellList
@@ -239,7 +241,7 @@ namespace Leauge_Auto_Accept
                     int id = (int?)skin?["id"] ?? 0;
                     if (id > 0 && (owned == null || owned.Contains(id)))
                     {
-                        skins.Add(new itemList { name = (string)skin["name"], id = id.ToString(), portrait = (string)skin["tilePath"] });
+                        skins.Add(new itemList { name = (string)skin["name"], id = id.ToString(), portrait = (string)skin["tilePath"], splash = (string)skin["splashPath"] });
                     }
                 }
             }

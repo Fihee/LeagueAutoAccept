@@ -190,7 +190,7 @@ Global `currentBan`/`currentBackupBan`, `currentSpell1/2`, Arena crowd favourite
 ### Per-role editor — `RoleEditorWindow.cs`
 Modal, `Show(role, label)`. Rows: **Champion**, **Rune page**, ── , **Backup champion**,
 **Backup rune page**, ── , **Ban**, **Backup ban**. Each picker saves immediately via
-`Settings.saveRoleChamp / saveRoleRune / saveRoleBan` and then rebuilds the window (`Build()`).
+`Settings.saveRoleChamp / saveRoleRune / saveRoleBan` and then rebuilds that part (`BuildChampion()` / `BuildShared()`). Splash art and skin tiles use `Icons.Load`, outside the icon cache, so they are freed with the window.
 
 ### Exit confirmation — `ExitConfirmWindow.cs`
 Replaces the old `MessageBox`. `ExitConfirmWindow.Confirm()` returns `true` to exit. Invoked from

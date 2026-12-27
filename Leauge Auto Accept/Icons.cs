@@ -63,7 +63,8 @@ namespace Leauge_Auto_Accept
             }
         }
 
-        private static BitmapImage Load(string lcuAssetPath)
+        /// <summary>Loads an asset without keeping it in the cache (large or rarely needed artwork).</summary>
+        public static BitmapImage Load(string lcuAssetPath)
         {
             try
             {

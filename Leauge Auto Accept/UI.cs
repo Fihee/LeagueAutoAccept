@@ -179,14 +179,14 @@ namespace Leauge_Auto_Accept
             return new ToggleButton { Style = StyleOf("SwitchToggle"), IsChecked = value };
         }
 
-        public static Button PickerBtn(string name, string assetPath, Action onClick)
+        public static Button PickerBtn(string name, string assetPath, Action onClick, bool iconOnly = false)
         {
             var button = new Button { Style = StyleOf("PickerButton") };
 
             var stack = new StackPanel { Orientation = Orientation.Horizontal };
 
             // Framed thumbnail with a text placeholder that shows until the icon loads.
-            var thumb = new Grid { Width = 44, Height = 44, Margin = new Thickness(0, 0, 12, 0) };
+            var thumb = new Grid { Width = 44, Height = 44, Margin = new Thickness(0, 0, iconOnly ? 0 : 12, 0) };
             thumb.Children.Add(new Border
             {
                 Background = Brush("BgPanel"),
@@ -208,14 +208,22 @@ namespace Leauge_Auto_Accept
             thumb.Children.Add(image);
             stack.Children.Add(thumb);
 
-            stack.Children.Add(new TextBlock
+            string text = string.IsNullOrWhiteSpace(name) ? Strings.Get("not_set") : name;
+            if (iconOnly)
             {
-                Text = string.IsNullOrWhiteSpace(name) ? Strings.Get("not_set") : name,
-                FontFamily = Font("FontBody"),
-                FontSize = 14,
-                Foreground = Brush(string.IsNullOrWhiteSpace(name) ? "Grey" : "Gold3"),
-                VerticalAlignment = VerticalAlignment.Center
-            });
+                button.ToolTip = text;
+            }
+            else
+            {
+                stack.Children.Add(new TextBlock
+                {
+                    Text = text,
+                    FontFamily = Font("FontBody"),
+                    FontSize = 14,
+                    Foreground = Brush(string.IsNullOrWhiteSpace(name) ? "Grey" : "Gold3"),
+                    VerticalAlignment = VerticalAlignment.Center
+                });
+            }
 
             LoadIconAsync(image, assetPath);
 
@@ -354,25 +362,6 @@ namespace Leauge_Auto_Accept
                 {
                     Sounds.Pick(picked.Id);
                 }
-            }
-            return picked;
-        }
-
-        public static PickerItem PickSkin(string title, string championId)
-        {
-            var owned = Data.loadOwnedSkinIds();
-            title += " - " + Strings.Get(owned == null ? "skins_all" : "skins_owned");
-
-            var picked = Pick(title, Data.loadSkins(championId, owned).Select(s => new PickerItem
-            {
-                Name = s.name,
-                Id = s.id,
-                AssetPath = s.portrait
-            }), showLaneFilter: false);
-
-            if (picked != null)
-            {
-                Sounds.Tile();
             }
             return picked;
         }
