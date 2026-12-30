@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 
 namespace Leauge_Auto_Accept
 {
@@ -189,6 +190,38 @@ namespace Leauge_Auto_Accept
         private static void Add(string id, params string[] lanes)
         {
             byId[id] = lanes;
+        }
+
+        // Offered in the role window while the account's own champions are unknown or too few; by role slot.
+        // One more than is shown, because the champion of the other tab is left out.
+        private static readonly string[][] Common =
+        {
+            new[] { "86", "122", "24", "164", "266", "54" },    // Garen, Darius, Jax, Camille, Aatrox, Malphite
+            new[] { "64", "234", "121", "104", "254", "59" },   // Lee Sin, Viego, Kha'Zix, Graves, Vi, Jarvan IV
+            new[] { "103", "157", "238", "134", "61", "99" },   // Ahri, Yasuo, Zed, Syndra, Orianna, Lux
+            new[] { "222", "81", "145", "22", "51", "21" },     // Jinx, Ezreal, Kai'Sa, Ashe, Caitlyn, Miss Fortune
+            new[] { "412", "117", "89", "111", "53", "267" },   // Thresh, Lulu, Leona, Nautilus, Blitzcrank, Nami
+            new[] { "86", "64", "103", "222", "412", "99" }     // Fill: one of each
+        };
+
+        private static readonly string[] RoleLanes = { "top", "jungle", "mid", "adc", "support" };
+
+        /// <summary>
+        /// Up to <paramref name="count"/> champions for a role slot: the account's best ones whose main lane it is
+        /// (any lane for Fill), then common picks with 0 points.
+        /// </summary>
+        public static List<(itemList champion, int points)> Suggest(int role, List<(string id, int points)> top, string exclude, int count)
+        {
+            var own = (top ?? new List<(string id, int points)>())
+                .Where(t => role == Settings.RoleFill || Get(t.id).FirstOrDefault() == RoleLanes[role])
+                .Select(t => (champion: Data.championById(t.id), t.points))
+                .Where(t => t.champion != null && t.champion.free && t.points > 0);
+            var common = Common[role].Select(id => (champion: Data.championById(id), points: 0)).Where(t => t.champion != null);
+            return own.Concat(common)
+                .Where(t => t.champion.id != exclude)
+                .DistinctBy(t => t.champion.id)
+                .Take(count)
+                .ToList();
         }
 
         /// <summary>Lane tokens (top/jungle/mid/adc/support) for a champion id, or an empty array when unmapped.</summary>

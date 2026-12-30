@@ -17,12 +17,18 @@ namespace Leauge_Auto_Accept
         public const int RoleFill = 5;
         public const int RoleCount = 6;
 
+        public const string SmiteId = "11";
+        private const string FlashId = "4";
+
         public static string[][] roleChamp = RoleSlots();
         public static string[][] roleChampRunes = RoleSlots();
         public static string[][] roleBackupChamp = RoleSlots();
         public static string[][] roleBackupChampRunes = RoleSlots();
         public static string[][] roleSkin = RoleSlots();
         public static string[][] roleBackupSkin = RoleSlots();
+        /// <summary>Chroma id of the skin above, "0" for the skin's own colours.</summary>
+        public static string[] roleChroma = { "0", "0", "0", "0", "0", "0" };
+        public static string[] roleBackupChroma = { "0", "0", "0", "0", "0", "0" };
         public static string[][] roleBan = RoleSlots();
         public static string[][] roleBackupBan = RoleSlots();
         public static string[][] roleSpell1 = RoleSlots();
@@ -331,6 +337,7 @@ namespace Leauge_Auto_Accept
             {
                 // A skin only fits the champion it was chosen for.
                 (backup ? roleBackupSkin : roleSkin)[role] = new[] { "Unselected", "0" };
+                (backup ? roleBackupChroma : roleChroma)[role] = "0";
             }
             slot[0] = name;
             slot[1] = id;
@@ -345,6 +352,11 @@ namespace Leauge_Auto_Accept
         public static void saveRoleSkin(int role, bool backup, string name, string id)
         {
             var slot = backup ? roleBackupSkin[role] : roleSkin[role];
+            if (slot[1] != id)
+            {
+                // A chroma only fits the skin it was chosen for.
+                (backup ? roleBackupChroma : roleChroma)[role] = "0";
+            }
             slot[0] = name;
             slot[1] = id;
 
@@ -354,17 +366,33 @@ namespace Leauge_Auto_Accept
             }
         }
 
-        /// <summary>The configured skin id that belongs to the given champion, or 0 when there is none.</summary>
-        public static int resolveSkin(int role, int championId)
+        /// <summary>Stores the chroma of a role's skin (or its backup's); "0" for the skin's own colours.</summary>
+        public static void saveRoleChroma(int role, bool backup, string id)
         {
-            foreach (var slot in new[] { roleSkin[role], roleBackupSkin[role] })
+            (backup ? roleBackupChroma : roleChroma)[role] = id;
+
+            if (saveSettings)
+            {
+                settingsSave();
+            }
+        }
+
+        /// <summary>
+        /// The configured skin id that belongs to the given champion and its chroma id, each 0 when
+        /// there is none.
+        /// </summary>
+        public static int resolveSkin(int role, int championId, out int chromaId)
+        {
+            foreach (var (slot, chroma) in new[] { (roleSkin[role], roleChroma[role]), (roleBackupSkin[role], roleBackupChroma[role]) })
             {
                 // Skin ids are the champion id followed by three digits.
                 if (int.TryParse(slot[1], out int skinId) && skinId > 0 && skinId / 1000 == championId)
                 {
+                    int.TryParse(chroma, out chromaId);
                     return skinId;
                 }
             }
+            chromaId = 0;
             return 0;
         }
 
@@ -437,6 +465,33 @@ namespace Leauge_Auto_Accept
             {
                 settingsSave();
             }
+        }
+
+        /// <summary>Trades the two spells of a role between the D and F keys.</summary>
+        public static void swapRoleSpells(int role)
+        {
+            (roleSpell1[role], roleSpell2[role]) = (roleSpell2[role], roleSpell1[role]);
+
+            if (saveSettings)
+            {
+                settingsSave();
+            }
+        }
+
+        /// <summary>Junglers always take Smite: gives it a key when neither spell of the role is Smite.</summary>
+        public static void ensureJungleSmite()
+        {
+            string[] first = roleSpell1[RoleJungle], second = roleSpell2[RoleJungle];
+            if (first[1] == SmiteId || second[1] == SmiteId)
+            {
+                return;
+            }
+
+            // Prefer an empty key, and never take Flash away.
+            bool useFirst = first[1] == "0" || (second[1] != "0" && first[1] != FlashId);
+            var slot = useFirst ? first : second;
+            slot[0] = "Smite";
+            slot[1] = SmiteId;
         }
 
         /// <summary>
@@ -532,6 +587,8 @@ namespace Leauge_Auto_Accept
                 appendSetting(sb, "role" + i + "SkinId", roleSkin[i][1]);
                 appendSetting(sb, "role" + i + "BackupSkinName", roleBackupSkin[i][0]);
                 appendSetting(sb, "role" + i + "BackupSkinId", roleBackupSkin[i][1]);
+                appendSetting(sb, "role" + i + "ChromaId", roleChroma[i]);
+                appendSetting(sb, "role" + i + "BackupChromaId", roleBackupChroma[i]);
                 appendSetting(sb, "role" + i + "BanName", roleBan[i][0]);
                 appendSetting(sb, "role" + i + "BanId", roleBan[i][1]);
                 appendSetting(sb, "role" + i + "BackupBanName", roleBackupBan[i][0]);
@@ -684,6 +741,7 @@ namespace Leauge_Auto_Accept
             "BackupRuneName", "BackupRuneId",
             "BackupBanName", "BackupBanId",
             "BackupSkinName", "BackupSkinId",
+            "BackupChromaId", "ChromaId",
             "Spell1Name", "Spell1Id",
             "Spell2Name", "Spell2Id",
             "BanName", "BanId",
@@ -731,6 +789,8 @@ namespace Leauge_Auto_Accept
                     case "SkinId": roleSkin[role][1] = value; break;
                     case "BackupSkinName": roleBackupSkin[role][0] = value; break;
                     case "BackupSkinId": roleBackupSkin[role][1] = value; break;
+                    case "ChromaId": roleChroma[role] = value; break;
+                    case "BackupChromaId": roleBackupChroma[role] = value; break;
                     case "BanName": roleBan[role][0] = value; break;
                     case "BanId": roleBan[role][1] = value; break;
                     case "BackupBanName": roleBackupBan[role][0] = value; break;

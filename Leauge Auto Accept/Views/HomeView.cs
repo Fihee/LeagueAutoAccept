@@ -66,11 +66,23 @@ namespace Leauge_Auto_Accept
             var toggle = new ToggleButton
             {
                 Style = Ui.StyleOf("AutoAcceptToggle"),
-                IsChecked = on
+                IsChecked = on,
+                Tag = Sounds.SilentTag
             };
             AutomationProperties.SetName(toggle, Strings.Get("enable_auto_accept"));
+            // The replacement of a clicked button appears under the mouse: that is not a new hover.
+            bool alreadyHovered = justToggled;
+            toggle.MouseEnter += (s, e) =>
+            {
+                if (!alreadyHovered)
+                {
+                    Sounds.AcceptHover();
+                }
+                alreadyHovered = false;
+            };
             toggle.Click += (s, e) =>
             {
+                Sounds.AcceptClick();
                 Settings.toggleAutoAcceptSetting();
                 hero.Child = BuildAutoAccept(justToggled: true);
             };
@@ -119,25 +131,26 @@ namespace Leauge_Auto_Accept
         }
 
         /// <summary>
-        /// One role card: the champion's loading-screen art with its rune tree, backup champion
-        /// and ban underneath, or the role's position logo while no champion is set.
+        /// One role card: the champion's loading-screen art, or the role's position logo while no
+        /// champion is set, above six fixed places: both spells and the rune tree, then both bans and
+        /// the backup champion. Empty places stay visible so every card lines up.
         /// </summary>
         private UIElement RoleCell(int role)
         {
             string label = RoleLabel(role);
             string[] champ = Settings.roleChamp[role];
             string[] backup = Settings.roleBackupChamp[role];
-            string[] ban = Settings.roleBan[role];
             string runeId = Settings.roleChampRunes[role][1];
             bool hasChamp = champ[1] != "0";
 
             var art = new Grid();
-            Image splash = null;
+            Grid splash = null;
             if (hasChamp)
             {
-                // The square icon stays underneath in case the large artwork cannot be downloaded.
-                art.Children.Add(Art(Data.championById(champ[1])?.portrait));
-                splash = Art(Cdn.LoadingArtUrl(champ[1], Settings.roleSkin[role][1]));
+                var image = new Image();
+                splash = Ui.LoadingArt(image);
+                art.Background = Ui.Brush("BgDeep");
+                Ui.LoadIconAsync(image, Cdn.LoadingArtUrl(champ[1], Settings.roleSkin[role][1]), Data.championById(champ[1])?.portrait);
                 art.Children.Add(splash);
                 art.Children.Add(new Rectangle { Fill = Ui.Brush("ArtFade") });
             }
@@ -148,28 +161,24 @@ namespace Leauge_Auto_Accept
                 art.Children.Add(logo);
             }
 
-            var details = new WrapPanel { ItemHeight = 34, Margin = new Thickness(0, 8, 0, -6) };
-            if (hasChamp && runeId != "0")
+            var details = new UniformGrid
             {
-                details.Children.Add(Thumb(RuneSpec.PrimaryStyleIcon(runeId), Strings.Get("rune_page").Trim(), "Line"));
-            }
-            foreach (string[] spell in new[] { Settings.roleSpell1[role], Settings.roleSpell2[role] })
+                Columns = 3,
+                HorizontalAlignment = HorizontalAlignment.Left,
+                Margin = new Thickness(0, 8, 0, -6)
+            };
+            foreach (var (spell, key) in new[] { (Settings.roleSpell1[role], "D"), (Settings.roleSpell2[role], "F") })
             {
-                if (spell[1] != "0")
-                {
-                    details.Children.Add(Thumb(Data.spellById(spell[1])?.iconPath, spell[0], "Line"));
-                }
+                details.Children.Add(Thumb(spell, Data.spellById(spell[1])?.iconPath, Strings.Get("role_spells") + " " + key));
             }
-            if (backup[1] != "0")
+            // Without a champion its rune page is never used.
+            details.Children.Add(Thumb(new[] { Settings.roleChampRunes[role][0], hasChamp ? runeId : "0" },
+                RuneSpec.PrimaryStyleIcon(runeId), Strings.Get("rune_page").Trim()));
+            foreach (var (ban, name) in new[] { (Settings.roleBan[role], "role_ban"), (Settings.roleBackupBan[role], "role_backup_ban") })
             {
-                details.Children.Add(Thumb(Data.championById(backup[1])?.portrait,
-                    Strings.Get("role_backup_champion") + ": " + backup[0], "Line"));
+                details.Children.Add(Thumb(ban, Data.championById(ban[1])?.portrait, Strings.Get(name), ban: true));
             }
-            if (ban[1] != "0")
-            {
-                details.Children.Add(Thumb(Data.championById(ban[1])?.portrait,
-                    Strings.Get("role_ban") + ": " + ban[0], "Danger", crossedOut: true));
-            }
+            details.Children.Add(Thumb(backup, Data.championById(backup[1])?.portrait, Strings.Get("role_backup_champion")));
 
             var caption = new StackPanel { VerticalAlignment = VerticalAlignment.Bottom, Margin = new Thickness(12) };
             caption.Children.Add(new TextBlock
@@ -210,21 +219,16 @@ namespace Leauge_Auto_Accept
             return stack;
         }
 
-        private static Image Art(string assetPath)
+        /// <summary>A small framed icon for a saved choice, or an empty frame while there is none.</summary>
+        private static Border Thumb(string[] slot, string assetPath, string label, bool ban = false)
         {
-            var image = new Image { Stretch = Stretch.UniformToFill, VerticalAlignment = VerticalAlignment.Top };
-            Ui.LoadIconAsync(image, assetPath);
-            return image;
-        }
-
-        /// <summary>A small framed icon naming itself in a tooltip.</summary>
-        private static Border Thumb(string assetPath, string tooltip, string borderBrush, bool crossedOut = false)
-        {
+            bool isSet = slot[1] != "0";
+            string borderBrush = ban && isSet ? "Danger" : "Line";
             var image = new Image { Stretch = Stretch.Uniform };
-            Ui.LoadIconAsync(image, assetPath);
+            Ui.LoadIconAsync(image, isSet ? assetPath : null);
             var content = new Grid();
             content.Children.Add(image);
-            if (crossedOut)
+            if (ban && isSet)
             {
                 content.Children.Add(new Line { X1 = 0, Y1 = 26, X2 = 26, Y2 = 0, Stroke = Ui.Brush(borderBrush), StrokeThickness = 2 });
             }
@@ -236,7 +240,8 @@ namespace Leauge_Auto_Accept
                 Background = Ui.Brush("BgDeep"),
                 BorderBrush = Ui.Brush(borderBrush),
                 BorderThickness = new Thickness(1),
-                ToolTip = tooltip,
+                Opacity = isSet ? 1 : 0.55,
+                ToolTip = label + ": " + (isSet ? slot[0] : Strings.Get("not_set")),
                 Child = content
             };
         }

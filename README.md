@@ -10,20 +10,22 @@ A Windows app that accepts your League of Legends queue and handles champ select
 
 This is a modified version. The auto accept and champ select logic that everything here runs on comes from that project. If you like this app, please star the original.
 
-What this version adds: a new graphical interface, picks per role with backups, a rune maker, skin selection, League's own select sounds, and images that load from disk.
+What this version adds: a new graphical interface, picks per role with backups, a rune maker, skin and chroma selection, League's own sounds, and images that load from disk.
 
 ## Features
 
 - Accepts the queue automatically
 - Picks and bans per role, with a backup for each
-- Sets your runes, summoner spells and skin
+- Suggests your own top champions for each role
+- Sets your runes, summoner spells, skin and chroma
+- Always keeps Smite for jungle
 - Arena options, including bravery and crowd favourites
-- Sends chat messages when champ select starts
+- Sends chat messages when champ select starts, with ready-made phrases and a preview
 - Adjustable delays for picking, banning and locking in
 - A first-start tour and a How to page
 - English and Taglish
 
-Skins you don't own are skipped. Open League before choosing a skin to see only the ones you have.
+Skins and chromas you don't own are skipped. Open League before choosing a skin to see only the ones you have.
 
 ## Build
 

@@ -27,6 +27,12 @@ namespace Leauge_Auto_Accept
         private const string LockInUrl = ChampSelect + "sfx-cs-lockin-button-click.ogg";
         private const string BanUrl = ChampSelect + "sfx-cs-draft-ban-button-click.ogg";
         private const string RuneUrl = Perks + "sfx-perks-grid-select-default.ogg";
+        private const string ChromaUrl = ChampSelect + "sfx-cs-button-chromas-click.ogg";
+        private const string FindMatch = Plugins + "rcp-fe-lol-parties/global/default/sfx-lobby-button-find-match-";
+        private const string FindMatchHoverUrl = FindMatch + "hover.ogg";
+        private const string FindMatchClickUrl = FindMatch + "click.ogg";
+        // What the client plays for Yes in its own exit dialog.
+        private const string ExitUrl = Plugins + "rcp-fe-lol-uikit/global/default/sfx-uikit-button-gold-click.ogg";
 
         /// <summary>Tag for buttons whose action plays its own sound instead of the click.</summary>
         public const string SilentTag = "silent";
@@ -54,13 +60,20 @@ namespace Leauge_Auto_Accept
         /// <summary>Fetches the common sounds up front so the first click is not late.</summary>
         public static void Preload()
         {
-            foreach (string url in new[] { ClickUrl, TileUrl, LockInUrl, BanUrl, RuneUrl })
+            foreach (string url in new[] { ClickUrl, TileUrl, LockInUrl, BanUrl, RuneUrl, ChromaUrl, FindMatchHoverUrl, FindMatchClickUrl, ExitUrl })
             {
                 Fetch(url);
             }
         }
 
         public static void Tile() => PlayEffect(TileUrl);
+
+        public static void Chroma() => PlayEffect(ChromaUrl);
+
+        /// <summary>The auto accept button sounds like the client's Find Match button.</summary>
+        public static void AcceptHover() => PlayEffect(FindMatchHoverUrl);
+
+        public static void AcceptClick() => PlayEffect(FindMatchClickUrl);
 
         public static void Rune() => PlayEffect(RuneUrl);
 
@@ -78,6 +91,23 @@ namespace Leauge_Auto_Accept
         {
             PlayEffect(BanUrl);
             PlayVoice(Cdn.Base + "v1/champion-ban-vo/" + championId + ".ogg");
+        }
+
+        /// <summary>Plays the exit sound; completes when it has finished, so the app can quit without cutting it off.</summary>
+        public static async Task Exit()
+        {
+            string file = await Task.Run(() => Fetch(ExitUrl));
+            if (file == null)
+            {
+                return;
+            }
+
+            var done = new TaskCompletionSource();
+            var player = Effects[ExitUrl] = Open(file);
+            player.MediaEnded += (s, e) => done.TrySetResult();
+            player.MediaFailed += (s, e) => done.TrySetResult();
+            player.Play();
+            await done.Task;
         }
 
         private static async void PlayEffect(string url, string fallbackUrl = null)

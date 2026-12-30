@@ -19,12 +19,15 @@ namespace Leauge_Auto_Accept
         /// <summary>The chosen item, or null when the dialog was cancelled.</summary>
         public PickerItem Result { get; private set; }
 
-        public PickerWindow(string title, IEnumerable<PickerItem> items, bool showLaneFilter = true)
+        public PickerWindow(string title, IEnumerable<PickerItem> items, bool showLaneFilter = true, bool canRemove = false)
         {
             InitializeComponent();
 
             titleText.Text = title;
             searchLabel.Text = Strings.Get("search_label");
+
+            removeButton.Content = Strings.Get("remove");
+            removeButton.Visibility = canRemove ? Visibility.Visible : Visibility.Collapsed;
 
             allItems = items?.ToList() ?? new List<PickerItem>();
             BuildLaneFilter(showLaneFilter);
@@ -181,6 +184,12 @@ namespace Leauge_Auto_Accept
         private void Select_Click(object sender, RoutedEventArgs e)
         {
             Accept();
+        }
+
+        private void Remove_Click(object sender, RoutedEventArgs e)
+        {
+            Result = new PickerItem { Name = "Unselected", Id = "0" };
+            DialogResult = true;
         }
 
         private void Cancel_Click(object sender, RoutedEventArgs e)

@@ -81,7 +81,8 @@ namespace Leauge_Auto_Accept
                 Content = Strings.Get("yes"),
                 Style = Ui.StyleOf("PrimaryButton"),
                 MinWidth = 96,
-                Margin = new Thickness(10, 0, 0, 0)
+                Margin = new Thickness(10, 0, 0, 0),
+                Tag = Sounds.SilentTag
             };
             yes.Click += (s, e) => DialogResult = true;
 

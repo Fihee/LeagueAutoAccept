@@ -12,6 +12,7 @@ namespace Leauge_Auto_Accept
 
             Strings.LoadLanguages();
             Settings.loadSettings();
+            Settings.ensureJungleSmite();
             Strings.CurrentLanguage = Settings.currentLanguage;
             Updater.initialize();
 

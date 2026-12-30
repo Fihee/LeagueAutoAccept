@@ -105,6 +105,33 @@ namespace Leauge_Auto_Accept
             };
         }
 
+        /// <summary>Darkens artwork from one side so the text on it stays readable.</summary>
+        public static Border Shade(Point from, Point to, double strength, double reach)
+        {
+            Color color = ((SolidColorBrush)Brush("BgDeep")).Color;
+            var dark = Color.FromArgb((byte)(strength * 255), color.R, color.G, color.B);
+            var clear = Color.FromArgb(0, color.R, color.G, color.B);
+            var brush = new LinearGradientBrush { StartPoint = from, EndPoint = to };
+            brush.GradientStops.Add(new GradientStop(dark, 0));
+            brush.GradientStops.Add(new GradientStop(clear, reach));
+            return new Border { Background = brush, IsHitTestVisible = false };
+        }
+
+        /// <summary>
+        /// Loading-screen art as League shows it: the whole picture, centred, fading out at its foot.
+        /// Filling the space instead would cut the champion off at the sides.
+        /// </summary>
+        public static Grid LoadingArt(Image image)
+        {
+            image.Stretch = Stretch.Uniform;
+            var art = new Grid { VerticalAlignment = VerticalAlignment.Top };
+            art.Children.Add(image);
+            var fade = Shade(new Point(0, 1), new Point(0, 0), 1, 0.35);
+            fade.Margin = new Thickness(0, 0, 0, -1);
+            art.Children.Add(fade);
+            return art;
+        }
+
         public static Grid Row(string label, UIElement control) => Row(label, control, 290);
 
         public static Grid Row(string label, UIElement control, double labelWidth)
@@ -189,16 +216,22 @@ namespace Leauge_Auto_Accept
 
         /// <summary>
         /// A button showing the current choice; clicking it opens a picker. While something is chosen
-        /// it carries a small remove button when <paramref name="onClear"/> is given.
+        /// it carries a small remove button, except as an icon only: that has no room for one.
         /// </summary>
-        public static Button PickerBtn(string name, string assetPath, Action onClick, Action onClear, bool iconOnly = false)
+        public static Button PickerBtn(string name, string assetPath, Action onClick, Action onClear = null, bool iconOnly = false)
         {
             var button = new Button { Style = StyleOf("PickerButton") };
+            if (iconOnly)
+            {
+                // The icon fills the button up to its frame.
+                button.Padding = new Thickness(0);
+            }
 
             var stack = new DockPanel();
 
             // Framed thumbnail with a text placeholder that shows until the icon loads.
-            var thumb = new Grid { Width = 44, Height = 44, Margin = new Thickness(0, 0, iconOnly ? 0 : 12, 0) };
+            double size = iconOnly ? 60 : 44;
+            var thumb = new Grid { Width = size, Height = size, Margin = new Thickness(0, 0, iconOnly ? 0 : 12, 0) };
             thumb.Children.Add(new Border
             {
                 Background = Brush("BgPanel"),
@@ -220,22 +253,11 @@ namespace Leauge_Auto_Accept
             thumb.Children.Add(image);
             stack.Children.Add(thumb);
 
-            if (!string.IsNullOrWhiteSpace(name))
+            if (!string.IsNullOrWhiteSpace(name) && onClear != null)
             {
-                var clear = ClearButton(name, onClear, iconOnly ? 18 : 28);
-                if (iconOnly)
-                {
-                    // No room beside the icon: sit on its corner.
-                    clear.Background = Brush("BgDeep");
-                    clear.HorizontalAlignment = HorizontalAlignment.Right;
-                    clear.VerticalAlignment = VerticalAlignment.Top;
-                    thumb.Children.Add(clear);
-                }
-                else
-                {
-                    DockPanel.SetDock(clear, Dock.Right);
-                    stack.Children.Add(clear);
-                }
+                var clear = ClearButton(name, onClear);
+                DockPanel.SetDock(clear, Dock.Right);
+                stack.Children.Add(clear);
             }
 
             string text = string.IsNullOrWhiteSpace(name) ? Strings.Get("not_set") : name;
@@ -266,15 +288,15 @@ namespace Leauge_Auto_Accept
             return button;
         }
 
-        private static Button ClearButton(string name, Action onClear, double size)
+        public static Button ClearButton(string name, Action onClear)
         {
             string label = Strings.Get("remove") + ": " + name;
             var clear = new Button
             {
                 Content = "\uE711",
                 Style = StyleOf("ChromeButton"),
-                Width = size,
-                Height = size,
+                Width = 28,
+                Height = 28,
                 ToolTip = label
             };
             System.Windows.Automation.AutomationProperties.SetName(clear, label);
@@ -287,8 +309,11 @@ namespace Leauge_Auto_Accept
             return clear;
         }
 
-        /// <summary>Loads an icon off the UI thread (cached in <see cref="Icons"/>) and applies it when ready.</summary>
-        public static void LoadIconAsync(Image image, string assetPath)
+        /// <summary>
+        /// Loads an icon off the UI thread (cached in <see cref="Icons"/>) and applies it when ready;
+        /// the fallback is only used when the icon cannot be loaded.
+        /// </summary>
+        public static void LoadIconAsync(Image image, string assetPath, string fallbackPath = null)
         {
             if (string.IsNullOrWhiteSpace(assetPath))
             {
@@ -304,7 +329,7 @@ namespace Leauge_Auto_Accept
 
             Task.Run(() =>
             {
-                var icon = Icons.Get(assetPath);
+                var icon = Icons.Get(assetPath) ?? Icons.Get(fallbackPath);
                 if (icon != null)
                 {
                     image.Dispatcher.BeginInvoke(new Action(() =>
@@ -421,29 +446,33 @@ namespace Leauge_Auto_Accept
             return picked;
         }
 
-        public static PickerItem PickSpell(string title)
+        /// <summary>
+        /// Lets the user choose one of the given spells. When <paramref name="canRemove"/> is set the
+        /// result can also be an item with id "0": no spell.
+        /// </summary>
+        public static PickerItem PickSpell(string title, Func<spellList, bool> available, bool canRemove)
         {
             if (!Data.spellsSorted.Any())
             {
                 Data.loadSpellsList();
             }
-            var picked = Pick(title, Data.spellsSorted.Select(s => new PickerItem
+            var picked = Pick(title, Data.spellsSorted.Where(available).Select(s => new PickerItem
             {
                 Name = s.name,
                 Id = s.id,
                 AssetPath = s.iconPath
-            }), showLaneFilter: false);
+            }), showLaneFilter: false, canRemove);
 
-            if (picked != null)
+            if (picked != null && picked.Id != "0")
             {
                 Sounds.Spell(picked.Id);
             }
             return picked;
         }
 
-        private static PickerItem Pick(string title, IEnumerable<PickerItem> items, bool showLaneFilter)
+        private static PickerItem Pick(string title, IEnumerable<PickerItem> items, bool showLaneFilter, bool canRemove = false)
         {
-            var window = new PickerWindow(title, items.ToList(), showLaneFilter)
+            var window = new PickerWindow(title, items.ToList(), showLaneFilter, canRemove)
             {
                 Owner = Application.Current.MainWindow
             };

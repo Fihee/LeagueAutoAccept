@@ -15,6 +15,10 @@ namespace Leauge_Auto_Accept
         public string portrait { get; set; }
         /// <summary>LCU asset path of the splash art (skins only).</summary>
         public string splash { get; set; }
+        /// <summary>The colour variants of a skin (skins only).</summary>
+        public List<itemList> chromas { get; set; } = new();
+        /// <summary>The one or two colours the client shows for a chroma, as #RRGGBB (chromas only).</summary>
+        public string[] colors { get; set; }
     }
 
     public class spellList
@@ -224,7 +228,7 @@ namespace Leauge_Auto_Accept
             }
         }
 
-        /// <summary>The skins of a champion, limited to the given ids (null = all of them).</summary>
+        /// <summary>The skins of a champion and their chromas, limited to the given ids (null = all of them).</summary>
         public static List<itemList> loadSkins(string championId, HashSet<int> owned)
         {
             var skins = new List<itemList>();
@@ -241,7 +245,23 @@ namespace Leauge_Auto_Accept
                     int id = (int?)skin?["id"] ?? 0;
                     if (id > 0 && (owned == null || owned.Contains(id)))
                     {
-                        skins.Add(new itemList { name = (string)skin["name"], id = id.ToString(), portrait = (string)skin["tilePath"], splash = (string)skin["splashPath"] });
+                        var item = new itemList { name = (string)skin["name"], id = id.ToString(), portrait = (string)skin["tilePath"], splash = (string)skin["splashPath"] };
+                        foreach (var chroma in skin["chromas"]?.AsArray() ?? new JsonArray())
+                        {
+                            var colors = chroma?["colors"]?.AsArray();
+                            int chromaId = (int?)chroma?["id"] ?? 0;
+                            if (colors?.Count > 0 && (owned == null || owned.Contains(chromaId)))
+                            {
+                                item.chromas.Add(new itemList
+                                {
+                                    name = (string)chroma["name"],
+                                    id = chromaId.ToString(),
+                                    portrait = (string)chroma["chromaPath"],
+                                    colors = colors.Select(c => (string)c).ToArray()
+                                });
+                            }
+                        }
+                        skins.Add(item);
                     }
                 }
             }
@@ -253,33 +273,63 @@ namespace Leauge_Auto_Accept
         }
 
         /// <summary>
-        /// Ids of every skin the logged-in account can use, or null when the client is closed or does
-        /// not answer. Never cached: the player may switch accounts.
+        /// The logged-in account's champions with their mastery points, best first, or null when the client
+        /// is closed or does not answer (yet). Never cached: the player may switch accounts.
         /// </summary>
-        public static HashSet<int> loadOwnedSkinIds()
+        public static List<(string id, int points)> loadTopChampions()
         {
-            if (!LCU.isLeagueOpen || !loadSummonerId())
+            if (!LCU.isLeagueOpen)
             {
+                return null;
+            }
+
+            var resp = LCU.clientRequest("GET", "lol-champion-mastery/v1/local-player/champion-mastery");
+            if (!resp.IsSuccessStatusCode || string.IsNullOrWhiteSpace(resp.Content))
+            {
+                Log.Warn("Failed to load champion mastery. statusCode={0}", resp.StatusCode);
                 return null;
             }
 
             try
             {
-                var resp = LCU.clientRequest("GET", $"lol-champions/v1/inventories/{currentSummonerId}/skins-minimal");
+                using var doc = JsonDocument.Parse(resp.RawBytes);
+                return doc.RootElement.EnumerateArray()
+                    .Select(m => (id: m.GetProperty("championId").GetInt32().ToString(), points: m.GetProperty("championPoints").GetInt32()))
+                    .OrderByDescending(m => m.points)
+                    .ToList();
+            }
+            catch (Exception ex)
+            {
+                Log.Warn(ex, "Failed to parse champion mastery.");
+                return null;
+            }
+        }
+
+        /// <summary>
+        /// Ids of the champion's skins and chromas the logged-in account can use, or null when the client
+        /// is closed or does not answer (yet). Never cached: the player may switch accounts.
+        /// </summary>
+        public static HashSet<int> loadOwnedSkinIds(string championId)
+        {
+            try
+            {
+                if (!LCU.isLeagueOpen || !loadSummonerId())
+                {
+                    return null;
+                }
+
+                var resp = LCU.clientRequest("GET", $"lol-champions/v1/inventories/{currentSummonerId}/champions/{championId}/skins");
                 if (!resp.IsSuccessStatusCode || string.IsNullOrWhiteSpace(resp.Content))
                 {
                     Log.Warn("Failed to load owned skins. statusCode={0}", resp.StatusCode);
                     return null;
                 }
 
-                // Several megabytes covering every skin in the game: JsonDocument reads it far
-                // more compactly than JsonNode.
                 static bool IsTrue(JsonElement e, string name) =>
                     e.TryGetProperty(name, out var value) && value.ValueKind == JsonValueKind.True;
 
                 var owned = new HashSet<int>();
-                using var doc = JsonDocument.Parse(resp.RawBytes);
-                foreach (var skin in doc.RootElement.EnumerateArray())
+                void AddUsable(JsonElement skin)
                 {
                     bool usable = IsTrue(skin, "isBase")
                         || (skin.TryGetProperty("ownership", out var ownership)
@@ -288,6 +338,19 @@ namespace Leauge_Auto_Accept
                     if (usable && skin.TryGetProperty("id", out var id))
                     {
                         owned.Add(id.GetInt32());
+                    }
+                }
+
+                using var doc = JsonDocument.Parse(resp.RawBytes);
+                foreach (var skin in doc.RootElement.EnumerateArray())
+                {
+                    AddUsable(skin);
+                    if (skin.TryGetProperty("chromas", out var chromas) && chromas.ValueKind == JsonValueKind.Array)
+                    {
+                        foreach (var chroma in chromas.EnumerateArray())
+                        {
+                            AddUsable(chroma);
+                        }
                     }
                 }
                 return owned.Count > 0 ? owned : null;

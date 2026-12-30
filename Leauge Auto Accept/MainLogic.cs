@@ -288,57 +288,53 @@ namespace Leauge_Auto_Accept
                     // Handle Summoner Spell selection (per-role, falling back to the Fill slot)
                     Settings.resolveSpells(currentRole, out string[] spell1, out string[] spell2);
 
-                    if (spell1[1] == "0")
+                    if (!pickedSpell1 || !pickedSpell2)
                     {
-                        pickedSpell1 = true;
-                    }
-                    else
-                    {
-                        var spell = Data.spellsSorted.FirstOrDefault(s => s.id == spell1[1]);
-
-                        if (spell == null || !spell.gameModes.Contains(gameMode))
-                        {
-                            pickedSpell1 = true;
-                            Log.Debug("Spell 1 not available for current gamemode or not loaded, skipping");
-                        }
-                    }
-                    if (spell2[1] == "0")
-                    {
-                        pickedSpell2 = true;
-                    }
-                    else
-                    {
-                        var spell = Data.spellsSorted.FirstOrDefault(s => s.id == spell2[1]);
-
-                        if (spell == null || !spell.gameModes.Contains(gameMode))
-                        {
-                            pickedSpell2 = true;
-                            Log.Debug("Spell 2 not available for current gamemode or not loaded, skipping");
-                        }
-                    }
-                    if (!pickedSpell1)
-                    {
-                        var champSelectAction = LCU.clientRequest("PATCH", "lol-champ-select/v1/session/my-selection", new { spell1Id = ulong.Parse(spell1[1]) }); //new { spellId = int.Parse(spell1[1]) });
-                        if (champSelectAction.IsSuccessStatusCode)
-                        {
-                            pickedSpell1 = true;
-                        }
-                    }
-                    if (!pickedSpell2)
-                    {
-                        var champSelectAction = LCU.clientRequest("PATCH", "lol-champ-select/v1/session/my-selection", new { spell2Id = ulong.Parse(spell2[1]) });
-                        if (champSelectAction.IsSuccessStatusCode)
-                        {
-                            pickedSpell2 = true;
-                        }
+                        pickedSpell1 = pickedSpell2 = handleSpells(currentChampSelect.Data, spellFor(spell1, gameMode), spellFor(spell2, gameMode));
                     }
                 }
             }
         }
 
+        /// <summary>The spell's id, or 0 when none is configured or the game mode does not have it.</summary>
+        private static int spellFor(string[] slot, string gameMode)
+        {
+            var spell = Data.spellsSorted.FirstOrDefault(s => s.id == slot[1]);
+            return spell != null && spell.gameModes.Contains(gameMode) ? int.Parse(spell.id) : 0;
+        }
 
         /// <summary>
-        /// Selects the skin configured for the champion the player ended up with, once it is locked in.
+        /// Selects the given spells (0 = keep the player's own) and returns whether that is done. Both
+        /// keys go in one request, so a spell that only changes keys is never asked for twice.
+        /// </summary>
+        private static bool handleSpells(LCUTypes.LolChampSelectSessionV1 session, int want1, int want2)
+        {
+            var me = session.MyTeam?.FirstOrDefault(x => x.CellId == session.LocalPlayerCellId);
+            if ((want1 == 0 && want2 == 0) || me == null)
+            {
+                return want1 == 0 && want2 == 0;
+            }
+
+            int first = want1 != 0 ? want1 : me.Spell1Id;
+            int second = want2 != 0 ? want2 : me.Spell2Id;
+            if (first == second)
+            {
+                // The wanted spell is on the other key already: trade places.
+                if (want2 == 0) second = me.Spell1Id;
+                else first = me.Spell2Id;
+            }
+            if (first == me.Spell1Id && second == me.Spell2Id)
+            {
+                return true;
+            }
+
+            return LCU.clientRequest("PATCH", "lol-champ-select/v1/session/my-selection", new { spell1Id = first, spell2Id = second }).IsSuccessStatusCode;
+        }
+
+
+        /// <summary>
+        /// Selects the skin configured for the champion the player ended up with, once it is locked in,
+        /// in its chroma if one is set. The plain skin is used when the client refuses the chroma.
         /// A skin the account cannot use is skipped, leaving the client's own choice in place.
         /// </summary>
         private static void handleSkin(LCUTypes.LolChampSelectSessionV1 session, int role)
@@ -349,7 +345,7 @@ namespace Leauge_Auto_Accept
                 return;
             }
 
-            int skinId = Settings.resolveSkin(role, me.ChampionId);
+            int skinId = Settings.resolveSkin(role, me.ChampionId, out int chromaId);
             bool stillPicking = session.Actions?.SelectMany(list => list.AsArray()).Any(x =>
                 (int?)x["actorCellId"] == session.LocalPlayerCellId
                 && (string)x["type"] == "pick"
@@ -359,8 +355,10 @@ namespace Leauge_Auto_Accept
                 return;
             }
 
+            int wantedId = chromaId != 0 && skinAttempts < 3 ? chromaId : skinId;
+
             // Stop once the client confirms it, so a skin the player then picks by hand is left alone.
-            if (me.SelectedSkinId == skinId || skinAttempts >= 5)
+            if (me.SelectedSkinId == wantedId || (chromaId != 0 && me.SelectedSkinId == chromaId) || skinAttempts >= 5)
             {
                 skinDone = true;
                 return;
@@ -374,7 +372,7 @@ namespace Leauge_Auto_Accept
                 return;
             }
 
-            LCU.clientRequest("PATCH", "lol-champ-select/v1/session/my-selection", new { selectedSkinId = skinId });
+            LCU.clientRequest("PATCH", "lol-champ-select/v1/session/my-selection", new { selectedSkinId = wantedId });
         }
 
         private static bool canUseSkin(int skinId)

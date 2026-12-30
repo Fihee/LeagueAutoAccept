@@ -116,6 +116,7 @@ Everything is a flat `key:value` list joined by `,` (written by `settingsSave()`
 | `roleChampRunes[i]` | `{ name, encodedSpec }` rune page for that champion |
 | `roleBackupChamp[i]` / `roleBackupChampRunes[i]` | backup champion + its rune page |
 | `roleSkin[i]` / `roleBackupSkin[i]` | skin for the champion / backup; cleared when that champion changes, applied after lock-in by `MainLogic.handleSkin`, skipped when not owned |
+| `roleChroma[i]` / `roleBackupChroma[i]` | chroma id of that skin ("0" = none); cleared with the skin. `handleSkin` tries it 3 times, then sends the plain skin |
 | `roleBan[i]` | `{ name, id }` ban for role `i` |
 | `roleBackupBan[i]` | `{ name, id }` ban used when a teammate is on your primary ban |
 
@@ -247,6 +248,7 @@ via `GET /riotclient/region-locale` (`Strings.MatchLocale`).
 - Champion tiles in `PickerWindow.xaml` are **square with `Stretch="Uniform"`** so portraits are
   not cropped.
 - Summoner spells whose name contains **"Placeholder"** are filtered out in `Data.parseSpells`.
+- Jungle always keeps Smite: `Settings.ensureJungleSmite` runs after loading, and the role window only lets it trade keys. The five ranked roles offer CLASSIC spells only; Fill also offers Mark and Clarity.
 - Champion lane data **must** be maintained manually in `ChampionLanes.cs`.
 - Picker filters are **cumulative** (name search + lane) via `ApplyFilter()`.
 - The app **minimizes to the tray** instead of exiting when the League client disconnects, so it
@@ -303,5 +305,10 @@ via `GET /riotclient/region-locale` (`Strings.MatchLocale`).
 - The window minimizing triggers `App.TrimWorkingSet`; publishing precompiles the app (`PublishReadyToRun`) to cut startup CPU.
 - `Fonts/*.otf` (Riot's Beaufort and Spiegel) are not in the public repository. Without them the theme falls back to Georgia and Segoe UI.
 - `Motion.cs` holds all animations: short, one-shot, off when Windows animations are off. Do not add looping ones.
-- `App.ReleaseMemory` runs when the role window closes; the client's owned-skins answer alone is about 6 MB.
+- `App.ReleaseMemory` runs when the role window closes. Owned skins and chromas come from `lol-champions/v1/inventories/{summoner}/champions/{id}/skins` (one champion, about 60 KB), not the full `skins-minimal` list.
+- While League is open but has not answered yet, the role window lists only the default and saved skin and asks again every 2 s.
+- A role without a champion shows five suggestions (`ChampionLanes.Suggest`): the account's best by mastery points (`Data.loadTopChampions`) whose first lane in `ChampionLanes` is that role, then a fixed list of common picks. League has no per-role mastery.
+- Loading-screen art goes through `Ui.LoadingArt`, which shows the whole picture. `UniformToFill` pushes it left and cuts the champion off.
+- Chat's artwork is the first champion set on Home (with its skin), else the best mastery champion; it is dropped when the page is left. Ready-made phrases are `chat_phrases` in the language files, one per line.
+- Exit waits for the League sound to end (`Sounds.Exit`, at most 4 s) with the window already hidden.
 - `ImageDownload` fetches missing images into `Assets` at startup; `Tour` highlights the main controls and shows the download progress on the first start (remembered by `Leauge Auto Accept Intro Seen.txt` in `%AppData%`).

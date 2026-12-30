@@ -228,7 +228,7 @@ namespace Leauge_Auto_Accept
 
         private void Close_Click(object sender, RoutedEventArgs e) => Close();
 
-        protected override void OnClosing(System.ComponentModel.CancelEventArgs e)
+        protected override async void OnClosing(System.ComponentModel.CancelEventArgs e)
         {
             if (!forceExit && !ExitConfirmWindow.Confirm())
             {
@@ -241,6 +241,16 @@ namespace Leauge_Auto_Accept
                 trayIcon.Visible = false;
                 trayIcon.Dispose();
                 trayIcon = null;
+            }
+
+            if (!forceExit)
+            {
+                // Quit only after the exit sound, but never keep the hidden app waiting for a slow download.
+                e.Cancel = true;
+                Hide();
+                await Task.WhenAny(Sounds.Exit(), Task.Delay(4000));
+                ExitApp();
+                return;
             }
 
             base.OnClosing(e);
