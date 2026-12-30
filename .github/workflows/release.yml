@@ -1,0 +1,55 @@
+# Pushing a tag such as v3 builds the app and publishes it as a release.
+# Update .github/release-notes.md first: it becomes the release text.
+name: Release
+
+on:
+  push:
+    tags: ['v*']
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: windows-latest
+    timeout-minutes: 20
+    env:
+      TAG: ${{ github.ref_name }}
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 9.0.x
+
+      - name: Check that the notes are for this version
+        shell: bash
+        run: grep -qF "League-Auto-Accept-$TAG.zip" .github/release-notes.md
+
+      - name: Build
+        shell: bash
+        run: |
+          dotnet publish "Leauge Auto Accept/Leauge Auto Accept.csproj" -c Release -r win-x64 --self-contained true -p:PublishSingleFile=true -p:DebugType=none -p:DebugSymbols=false -o "League Auto Accept"
+          cp LICENSE "League Auto Accept/"
+
+      - name: Zip
+        run: Compress-Archive -Path "League Auto Accept" -DestinationPath "League-Auto-Accept-$env:TAG.zip"
+
+      - name: Check that the app starts
+        run: |
+          $app = Start-Process "League Auto Accept\Leauge Auto Accept.exe" -PassThru
+          if ($app.WaitForExit(15000)) { throw "The app closed by itself with exit code $($app.ExitCode)" }
+          $app.Kill()
+
+      # An existing release (a draft, or a run that failed halfway) is completed instead of duplicated.
+      - name: Publish
+        shell: bash
+        run: |
+          zip="League-Auto-Accept-$TAG.zip"
+          if gh release view "$TAG" > /dev/null 2>&1; then
+            gh release upload "$TAG" "$zip" --clobber
+            gh release edit "$TAG" --draft=false --latest --title "League Auto Accept $TAG" --notes-file .github/release-notes.md
+          else
+            gh release create "$TAG" "$zip" --verify-tag --latest --title "League Auto Accept $TAG" --notes-file .github/release-notes.md
+          fi
