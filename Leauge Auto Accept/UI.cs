@@ -214,6 +214,43 @@ namespace Leauge_Auto_Accept
             return toggle;
         }
 
+        /// <summary>The sound volume: heard and applied while it moves, saved when it is let go.</summary>
+        public static UIElement VolumeSlider()
+        {
+            var percent = new TextBlock { Style = StyleOf("BodyText"), Width = 44, TextAlignment = TextAlignment.Right, VerticalAlignment = VerticalAlignment.Center };
+            var slider = new Slider { Style = StyleOf("DarkSlider"), Maximum = 100, SmallChange = 5, LargeChange = 10, Value = Settings.soundVolume };
+            System.Windows.Automation.AutomationProperties.SetName(slider, Strings.Get("volume"));
+
+            void Show() => percent.Text = Settings.soundVolume + "%";
+            void Commit()
+            {
+                if (Settings.saveSettings)
+                {
+                    Settings.settingsSave();
+                }
+                Sounds.Click();
+            }
+
+            Show();
+            slider.ValueChanged += (s, e) =>
+            {
+                Settings.soundVolume = (int)Math.Round(slider.Value);
+                Sounds.ApplyVolume();
+                Show();
+                if (!slider.IsMouseCaptureWithin)
+                {
+                    Commit();
+                }
+            };
+            slider.AddHandler(Thumb.DragCompletedEvent, new DragCompletedEventHandler((s, e) => Commit()));
+
+            var row = new StackPanel { Orientation = Orientation.Horizontal };
+            slider.Width = 290;
+            row.Children.Add(slider);
+            row.Children.Add(percent);
+            return row;
+        }
+
         /// <summary>
         /// A button showing the current choice; clicking it opens a picker. While something is chosen
         /// it carries a small remove button, except as an icon only: that has no room for one.

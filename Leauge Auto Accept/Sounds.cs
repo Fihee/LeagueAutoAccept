@@ -37,8 +37,6 @@ namespace Leauge_Auto_Accept
         /// <summary>Tag for buttons whose action plays its own sound instead of the click.</summary>
         public const string SilentTag = "silent";
 
-        private static double volume = 0.4;
-
         // Used on the UI thread only.
         private static readonly Dictionary<string, MediaPlayer> Effects = new Dictionary<string, MediaPlayer>();
         private static MediaPlayer voice;
@@ -65,6 +63,23 @@ namespace Leauge_Auto_Accept
                 Fetch(url);
             }
         }
+
+        /// <summary>Applies the volume from the settings to the sounds that are already loaded.</summary>
+        public static void ApplyVolume()
+        {
+            foreach (var player in Effects.Values)
+            {
+                player.Volume = Volume;
+            }
+            if (voice != null)
+            {
+                voice.Volume = Volume;
+            }
+        }
+
+        private static double Volume => Settings.soundVolume / 100.0;
+
+        public static void Click() => PlayEffect(ClickUrl);
 
         public static void Tile() => PlayEffect(TileUrl);
 
@@ -96,6 +111,11 @@ namespace Leauge_Auto_Accept
         /// <summary>Plays the exit sound; completes when it has finished, so the app can quit without cutting it off.</summary>
         public static async Task Exit()
         {
+            if (Settings.soundVolume == 0)
+            {
+                return;
+            }
+
             string file = await Task.Run(() => Fetch(ExitUrl));
             if (file == null)
             {
@@ -148,7 +168,7 @@ namespace Leauge_Auto_Accept
 
         private static MediaPlayer Open(string file)
         {
-            var player = new MediaPlayer { Volume = volume };
+            var player = new MediaPlayer { Volume = Volume };
             player.MediaFailed += (s, e) => Log.Debug(e.ErrorException, "Failed to play {0}", file);
             player.Open(new Uri(file));
             return player;

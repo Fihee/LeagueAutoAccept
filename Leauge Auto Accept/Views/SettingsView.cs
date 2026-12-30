@@ -44,6 +44,11 @@ namespace Leauge_Auto_Accept
             saveRow = toggles[0];
             Root.Children.Add(Ui.Card(null, toggles.ToArray()));
 
+            // ---- Sound and effects ----
+            Root.Children.Add(Ui.Card(Strings.Get("sound_and_effects"),
+                Ui.Row(Strings.Get("volume"), Ui.VolumeSlider()),
+                Toggle(Strings.Get("compatibility_mode"), Strings.Get("desc_compatibility_mode"), Settings.compatibilityMode, 14)));
+
             // ---- Startup & tray ----
             var startup = new List<UIElement>
             {

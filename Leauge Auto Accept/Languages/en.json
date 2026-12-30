@@ -251,6 +251,10 @@
     "chat_preview": "What your team sees",
     "chat_preview_empty": "Your messages will show here. Nothing is sent while the list is empty.",
     "chat_you": "You:",
+    "sound_and_effects": "Sound and effects",
+    "volume": "Volume",
+    "compatibility_mode": "Compatibility mode",
+    "desc_compatibility_mode": "Turns off all animations. Use this if the app feels slow on your PC.",
     "choose_champion": "Choose a champion",
     "not_set": "Not set",
     "check_for_update": "Check for updates"

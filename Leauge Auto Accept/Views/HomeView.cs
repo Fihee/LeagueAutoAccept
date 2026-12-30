@@ -110,7 +110,7 @@ namespace Leauge_Auto_Accept
             if (justToggled)
             {
                 // A single ripple leaves the button when it is switched on.
-                if (on && SystemParameters.ClientAreaAnimation)
+                if (on && Motion.Enabled)
                 {
                     var ripple = new Ellipse { Stroke = Ui.Brush("Success"), StrokeThickness = 3, IsHitTestVisible = false };
                     button.Children.Add(ripple);

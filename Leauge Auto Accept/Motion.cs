@@ -7,11 +7,12 @@ namespace Leauge_Auto_Accept
 {
     /// <summary>
     /// Short, one-shot animations that answer something the user did or that just changed. Nothing
-    /// loops, so an idle window costs nothing, and all of it is off when Windows animations are off.
+    /// loops, so an idle window costs nothing, and all of it is off in
+    /// compatibility mode or when Windows animations are off.
     /// </summary>
     internal static class Motion
     {
-        private static bool Enabled => SystemParameters.ClientAreaAnimation;
+        public static bool Enabled => !Settings.compatibilityMode && SystemParameters.ClientAreaAnimation;
 
         /// <summary>Fades every window in as it opens.</summary>
         public static void Initialize()

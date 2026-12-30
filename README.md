@@ -22,6 +22,7 @@ What this version adds: a new graphical interface, picks per role with backups, 
 - Arena options, including bravery and crowd favourites
 - Sends chat messages when champ select starts, with ready-made phrases and a preview
 - Adjustable delays for picking, banning and locking in
+- Volume control, and a compatibility mode without animations
 - A first-start tour and a How to page
 - English and Taglish
 

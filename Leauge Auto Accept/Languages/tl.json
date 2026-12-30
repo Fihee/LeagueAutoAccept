@@ -251,6 +251,10 @@
     "chat_preview": "Makikita ng team mo",
     "chat_preview_empty": "Dito lalabas ang mga message mo. Walang ise-send habang walang laman ang listahan.",
     "chat_you": "Ikaw:",
+    "sound_and_effects": "Tunog at effects",
+    "volume": "Volume",
+    "compatibility_mode": "Compatibility mode",
+    "desc_compatibility_mode": "Papatayin ang lahat ng animations. Gamitin ito kung mabagal ang app sa PC mo.",
     "choose_champion": "Pumili ng champion",
     "not_set": "Wala pa",
     "check_for_update": "Mag-check ng update"

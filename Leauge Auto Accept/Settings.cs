@@ -98,6 +98,10 @@ namespace Leauge_Auto_Accept
         public static bool autoOpenWithLeague = false;
         public static bool autoCloseWithLeague = false;
         public static bool startWithWindows = false;
+        /// <summary>No animations, for slower PCs.</summary>
+        public static bool compatibilityMode = false;
+        /// <summary>0 to 100.</summary>
+        public static int soundVolume = 40;
         public static string currentLanguage = "en";
         public static bool languageAutoDetectPending = true;
 
@@ -166,6 +170,9 @@ namespace Leauge_Auto_Accept
                 case 13:
                     startWithWindows = !startWithWindows;
                     ApplyWindowsStartup();
+                    break;
+                case 14:
+                    compatibilityMode = !compatibilityMode;
                     break;
                 case 9:
                 case 10:
@@ -647,6 +654,8 @@ namespace Leauge_Auto_Accept
                 ",autoOpenWithLeague:" + autoOpenWithLeague +
                 ",autoCloseWithLeague:" + autoCloseWithLeague +
                 ",startWithWindows:" + startWithWindows +
+                ",compatibilityMode:" + compatibilityMode +
+                ",soundVolume:" + soundVolume +
                 ",disableUpdateCheck:" + disableUpdateCheck +
                 ",chatMessages:" + encodeMessagesIntoBase64() +
                 ",language:" + currentLanguage;
@@ -926,6 +935,12 @@ namespace Leauge_Auto_Accept
                             break;
                         case "startWithWindows":
                             startWithWindows = Boolean.Parse(columns[1]);
+                            break;
+                        case "compatibilityMode":
+                            compatibilityMode = Boolean.Parse(columns[1]);
+                            break;
+                        case "soundVolume":
+                            soundVolume = Math.Clamp(Int32.Parse(columns[1]), 0, 100);
                             break;
                         case "chatMessages":
                             decodeMessagesFromBase64(columns[1]);
