@@ -16,7 +16,7 @@ The new champ select features haven't been tested in a real game yet. If somethi
 
 ## Install
 
-1. Download **League-Auto-Accept-v2.zip** below.
+1. Download **League-Auto-Accept-v0-test.zip** below.
 2. Right-click it and choose **Extract All**. Don't run the app from inside the zip.
 3. Open the folder and run **Leauge Auto Accept.exe**. You don't need to install anything else.
 

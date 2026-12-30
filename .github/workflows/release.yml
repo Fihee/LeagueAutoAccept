@@ -4,7 +4,7 @@ name: Release
 
 on:
   push:
-    tags: ['v*']
+    branches: [release-test]
 
 permissions:
   contents: write
@@ -14,7 +14,7 @@ jobs:
     runs-on: windows-latest
     timeout-minutes: 20
     env:
-      TAG: ${{ github.ref_name }}
+      TAG: v0-test
       GH_TOKEN: ${{ github.token }}
     steps:
       - uses: actions/checkout@v4
@@ -46,10 +46,15 @@ jobs:
       - name: Publish
         shell: bash
         run: |
+          for pass in 1 2; do
           zip="League-Auto-Accept-$TAG.zip"
           if gh release view "$TAG" > /dev/null 2>&1; then
             gh release upload "$TAG" "$zip" --clobber
-            gh release edit "$TAG" --draft=false --latest --title "League Auto Accept $TAG" --notes-file .github/release-notes.md
+            gh release edit "$TAG" --draft=true --title "League Auto Accept $TAG" --notes-file .github/release-notes.md
           else
-            gh release create "$TAG" "$zip" --verify-tag --latest --title "League Auto Accept $TAG" --notes-file .github/release-notes.md
+            gh release create "$TAG" "$zip" --draft --title "League Auto Accept $TAG" --notes-file .github/release-notes.md
           fi
+          gh release view "$TAG" --json isDraft,name,assets --jq '[.isDraft,.name,.assets[].name,.assets[].size]'
+          done
+          gh release delete "$TAG" --yes
+          unzip -l "$zip"
